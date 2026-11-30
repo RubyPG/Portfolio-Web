@@ -34,7 +34,9 @@ Después, abrir un chat dentro del proyecto para crear o editar la web. Las norm
 
 Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md). Si el cliente no carga los archivos automáticamente, pedirle que lea `AGENTS.md` y `README.md`. No asumir que Claude Desktop/Cowork y Claude Code procesan los archivos del mismo modo.
 
-## Estado actual · 4 de noviembre de 2026
+## Estado actual · 30 de noviembre de 2026
+
+- El entorno de desarrollo admite la dirección local `127.0.0.1` que abre Sophos. Next.js y su configuración de ESLint están fijados a `16.4.6`. Para comprobar el cambio en otro equipo, actualiza sus dependencias en `portfolio-web` y reinicia el servicio desde Sophos. El despliegue de Pages se realiza al integrar en `main`.
 
 - **Ficha común de proyectos:** galería grande, descripción breve, rol y tecnologías conocidas; texto provisional identificado. Se amplía la ficha integrada conservando la identidad visual y el regreso al mapa. El resumen previo deja de usar «Qué resuelve» y «Mi aportación». Imágenes y vídeos se incorporan desde una carpeta por proyecto, con vídeos primero y orden natural por nombre. Uso y formatos en [Fichas de proyecto y medios](portfolio-vault/base-tecnica-y-visual.md#fichas-de-proyecto-y-medios--4-de-noviembre-de-2026).
 - **Validación del 4 de noviembre:** 87 pruebas, TypeScript, ESLint, formato y compilación correctos; exportación estática con `/Portfolio-Web` y 52 recursos verificados. Galería revisada entre 320 y 1440 px y en horizontal: orden, imagen vertical, teclado, deslizamiento, pausa de vídeos, errores y actualización de carpetas. Apertura y cambio de orientación con movimiento reducido mantienen la cabecera visible. Revisión visual independiente sin correcciones materiales. No se han incorporado medios reales ni publicado esta actualización.
