@@ -601,7 +601,6 @@ export function LandingStory({
         if (open) waves.current?.setActive(false);
         else renderScene();
       };
-      const nativeGesture = { lastAt: -Infinity, consumed: false };
       const visualViewport = window.visualViewport;
       let browserZoomed = (visualViewport?.scale ?? 1) > 1.01;
       let zoomTouchActive = false;
@@ -615,8 +614,6 @@ export function LandingStory({
         if (!browserZoomed || zoomTouchActive) return;
         browserZoomed = false;
         input.resetGesture();
-        nativeGesture.lastAt = performance.now();
-        nativeGesture.consumed = true;
         // Pinch panning may move the layout viewport too. Restore the same
         // scene anchor after zoom ends without interpreting that move as input.
         cancelAnimationFrame(zoomReturnFrame);
@@ -652,16 +649,9 @@ export function LandingStory({
           Math.abs(window.scrollY - desiredScroll) <= 1
         )
           return;
-        const direction = window.scrollY > desiredScroll ? 1 : -1;
-        const now = performance.now();
-        if (now - nativeGesture.lastAt > 220) nativeGesture.consumed = false;
-        nativeGesture.lastAt = now;
+        // Focusing a project card can scroll the sticky stage. Only an input
+        // gesture or an explicit menu action should change the selected scene.
         window.scrollTo({ top: desiredScroll, behavior: "instant" });
-        if (settled >= 2) return;
-        if (!nativeGesture.consumed) {
-          nativeGesture.consumed = true;
-          step(direction);
-        }
       };
       const scheduleResize = () => {
         cancelAnimationFrame(resizeFrame);

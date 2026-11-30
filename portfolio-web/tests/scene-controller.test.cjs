@@ -653,16 +653,19 @@ test("the terrain pauses for menu and detail, resuming only in the project envir
   assert.equal(f.waveState.active, false);
 });
 
-test("native scroll bursts cannot enqueue transitions or leave inner reading scenes", (t) => {
+test("browser scrolling during menu navigation or card focus preserves the scene", (t) => {
   const f = setup(t);
   f.window.scrollY = 40;
   f.listeners.get("scroll")();
-  assert.equal(f.clockRuns.length, 1);
-  assert.equal(f.container.dataset.sceneTarget, "projects");
+  assert.equal(f.clockRuns.length, 0);
+  assert.equal(f.container.dataset.sceneStage, "hero");
+  f.options.onStep(1);
   f.tick();
-  for (let index = 0; index < 3; index++) {
-    f.window.scrollY += 30;
+  const anchor = f.window.scrollY;
+  for (const delta of [-26, 30, -30]) {
+    f.window.scrollY += delta;
     f.listeners.get("scroll")();
+    assert.equal(f.window.scrollY, anchor);
   }
   assert.equal(f.clockRuns.length, 1);
   assert.equal(f.container.dataset.sceneStage, "projects");
