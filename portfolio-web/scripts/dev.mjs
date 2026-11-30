@@ -10,9 +10,16 @@ import {
 const stopWatching = watchProjectMedia();
 writeProjectMediaManifest();
 const require = createRequire(import.meta.url);
+const localHostArgs =
+  process.env.HOST === "127.0.0.1" ? ["--hostname", "127.0.0.1"] : [];
 const next = spawn(
   process.execPath,
-  [require.resolve("next/dist/bin/next"), "dev", ...process.argv.slice(2)],
+  [
+    require.resolve("next/dist/bin/next"),
+    "dev",
+    ...localHostArgs,
+    ...process.argv.slice(2),
+  ],
   { cwd: appRoot, stdio: "inherit", env: process.env },
 );
 

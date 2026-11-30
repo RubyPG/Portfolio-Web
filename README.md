@@ -59,7 +59,7 @@ Ejecutar desde `portfolio-web/`:
 | Comando | Uso |
 | --- | --- |
 | `npm ci` | Instalar las versiones del lockfile. |
-| `npm run dev` | Vista local en `http://localhost:3000`, con detección automática de medios. |
+| `npm run dev` | Vista local en `http://localhost:3000`, con detección automática de medios. Desde Sophos, **Iniciar** usa el puerto asignado y **Abrir** lleva a la web en `127.0.0.1`. |
 | `npm run build` | Regenera el catálogo de medios y compila para producción. |
 | `npm run media:sync` | Regenerar el catálogo de medios manualmente. |
 | `npm run verify:export` | Comprueba contenido y recursos de `out/` después de una exportación estática. |
