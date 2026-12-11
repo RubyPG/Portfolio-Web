@@ -1,0 +1,59 @@
+# Conocimiento automático: en cada push a main regenera el grafo de Graphify y el estado automático
+# del proyecto, y los sube en un commit del bot si cambian.
+# Pieza común de RubyPG/Dev (tools/ai/conocimiento, ADR 0009 de Dev). No editar aquí: se actualiza con
+#   node <Dev>/tools/ai/conocimiento/instalar.mjs <repo>
+# Los pushes hechos con GITHUB_TOKEN no lanzan otros workflows, así que no hay bucles.
+name: Conocimiento
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: conocimiento-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actualizar:
+    # Segunda barrera contra bucles: nunca procesa los commits del propio bot.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UV_VERSION: 0.11.32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Instalar uv
+        run: pipx install "uv==${UV_VERSION}"
+
+      - name: Regenerar grafo y estado
+        env:
+          GRAPHIFY_FORCE: '1' # acepta grafos con menos nodos tras borrar código
+        run: node .github/conocimiento/conocimiento.mjs
+
+      - name: Subir cambios
+        run: |
+          node .github/conocimiento/conocimiento.mjs preparar
+          if git diff --cached --quiet; then
+            echo "Sin cambios."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(auto): grafo y estado de ${GITHUB_SHA::7} [skip ci]"
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

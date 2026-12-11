@@ -1,0 +1,19 @@
+# Graphify analiza solo código; se suma a .gitignore. Generado por tools/ai/conocimiento de RubyPG/Dev: ajústalo si hace falta.
+graphify-out/
+node_modules/
+dist/
+build/
+.next/
+.astro/
+.expo/
+coverage/
+public/
+assets/
+docs/
+.claude/
+.vscode/
+.github/
+*.md
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
