@@ -35,7 +35,8 @@ const dirs = (config.codigo?.length ? config.codigo : ['.']).map(d => posix.norm
 const estado = (config.estado || 'ESTADO_AUTOMATICO.md').replace(/\\/g, '/');
 const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
 const inside = (dir, file) => dir === '.' || file.startsWith(dir + '/');
-const codeFiles = dir => tracked.filter(f => inside(dir, f) && CODE.test(f) && !f.includes('graphify-out/') && !f.endsWith('.d.ts'));
+// .github/ queda fuera: ahí vive este mismo script y no es código del proyecto.
+const codeFiles = dir => tracked.filter(f => inside(dir, f) && CODE.test(f) && !f.includes('graphify-out/') && !/(^|\/)\.github\//.test(f) && !f.endsWith('.d.ts'));
 const out = dir => join(repo, dir, 'graphify-out');
 const count = n => n.toLocaleString('es-ES');
 
