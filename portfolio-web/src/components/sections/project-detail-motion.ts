@@ -1,7 +1,12 @@
 import { PROJECT_CARD_RADIUS } from "@/lib/project-card";
 
-/** Full open/close travel of the project detail, in milliseconds. */
+/** Length of the segment table below, in timeline milliseconds. */
 export const DETAIL_DURATION = 800;
+/**
+ * Real playback time. The former GSAP version was configured at 0.8 s but
+ * played in about 0.6 s in the browser; Rubén chose to keep that feel.
+ */
+export const DETAIL_PLAYBACK = 600;
 
 export interface DetailLayout {
   width: number;
