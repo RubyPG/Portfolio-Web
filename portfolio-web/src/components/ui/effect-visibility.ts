@@ -1,4 +1,4 @@
-/** Watch exposure without treating every GSAP transform as a visibility change. */
+/** Watch exposure without treating every animated transform as a visibility change. */
 export function observeEffectVisibility(
   container: HTMLElement,
   onChange: (exposed: boolean) => void,

@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { animate } from "animejs";
+import { loadedMotion, type MotionKit } from "@/lib/motion";
 import {
   isProjectPreviewScrollTarget,
   isViewportZoomed,
@@ -65,7 +65,7 @@ export const ProjectShowcase = forwardRef<
   const intro = useRef(1);
   const interactionEnabled = useRef(true);
   const focusProgress = useRef({ value: 0 });
-  const focusAnimation = useRef<ReturnType<typeof animate> | null>(null);
+  const focusAnimation = useRef<ReturnType<MotionKit["animate"]> | null>(null);
   const focusBusy = useRef(false);
   const focusedIndex = useRef<number | null>(null);
   const sourceRect = useRef<ProjectDetailRect>({
@@ -205,7 +205,11 @@ export const ProjectShowcase = forwardRef<
         nodes.current[index]?.focus({ preventScroll: true }),
       );
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const animate = loadedMotion()?.animate;
+    if (
+      !animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       focusProgress.current.value = 0;
       paint();
       finish();
@@ -262,7 +266,12 @@ export const ProjectShowcase = forwardRef<
           ?.focus({ preventScroll: true });
       });
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // The story only enables selection after the motion chunk has loaded.
+    const animate = loadedMotion()?.animate;
+    if (
+      !animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       focusProgress.current.value = 1;
       paint();
       finish();

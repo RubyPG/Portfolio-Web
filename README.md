@@ -34,7 +34,14 @@ Después, abrir un chat dentro del proyecto para crear o editar la web. Las norm
 
 Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md). Si el cliente no carga los archivos automáticamente, pedirle que lea `AGENTS.md` y `README.md`. No asumir que Claude Desktop/Cowork y Claude Code procesan los archivos del mismo modo.
 
-## Estado actual · 30 de noviembre de 2026
+## Estado actual · 14 de diciembre de 2026
+
+- **Una sola librería de animación:** anime.js. El menú y la ficha de proyecto se han migrado desde GSAP con los mismos tiempos y curvas; `gsap` y `@gsap/react` están desinstalados. Todo el código de animación entra por [`src/lib/motion.ts`](portfolio-web/src/lib/motion.ts) con import dinámico y el cargador lo precarga. Decisión en [ADR 0001](portfolio-vault/decisiones/0001-anime-js-unica-libreria-de-animacion.md).
+- **Rendimiento medido en la build de producción:** JS inicial de 908 KB a 801 KB (gzip 287 → 246 KB). Retrato en WebP sin pérdida (1,20 → 0,82 MB, píxeles visibles idénticos) con prioridad alta. Lighthouse móvil simulado: LCP 8,4 → 6,6 s; escritorio: LCP 1,5 → 1,2 s, CLS 0. Detalle en [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md#animejs-única-y-carga-diferida--14-de-diciembre-de-2026).
+- **Accesibilidad:** un único `h1` en la Hero; foco devuelto al cerrar menú y ficha, también con movimiento reducido, comprobado en Chromium.
+- Skills de Claude del proyecto en [`.claude/skills/`](.claude/skills/): `animejs-portfolio`, `pulido-visual` y `prueba-navegador`.
+
+## Estado anterior · 30 de noviembre de 2026
 
 - El entorno de desarrollo admite la dirección local `127.0.0.1` que abre Sophos. Next.js y su configuración de ESLint están fijados a `16.4.6`. Para comprobar el cambio en otro equipo, actualiza sus dependencias en `portfolio-web` y reinicia el servicio desde Sophos. El despliegue de Pages se realiza al integrar en `main`.
 
@@ -49,7 +56,7 @@ Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md)
 - **Mi stack → Sobre mí → Contacto conservados:** 38 tecnologías, 34 SVG incluyendo anime.js; los iconos se reúnen en el radar y pulsan al pasar su barrido. Se mantienen textos, tipografías, scroll interior, formulario y vistas finales. La transición de 2,1 s comparte ahora un giro suave de 0° a 64° entre plano y radar; los SVG llegan frontales antes del cruce.
 - **Fluidez del entorno:** Topography dibuja con objetivo de 60 fps, reutiliza alturas/cámara y evita trabajo redundante. Los SVG del radar se actualizan una sola vez junto al frame de cámara. Detalles y límites de medición en [Rendimiento actual](portfolio-vault/rendimiento-y-navegacion.md#fluidez-del-entorno--31-de-octubre-de-2026).
 - Hero con League Gothic, firma Amazed, PNG original, DitherVeil y PatternWaves. El retrato sigue protegido contra arrastre nativo y menú contextual. Al volver desde proyectos reconoce el cursor quieto sobre la foto y revela el color gradualmente, también después de un periodo de reposo. La entrada inicial conserva anime.js.
-- Menú con saltos directos a las cinco secciones, teclado y flujo natural con movimiento reducido. El controlador nuevo mantiene bloqueo de ráfagas y reversas. GSAP permanece únicamente en componentes internos heredados de menú/fichas; no se añade en el nuevo recorrido.
+- Menú con saltos directos a las cinco secciones, teclado y flujo natural con movimiento reducido. El controlador nuevo mantiene bloqueo de ráfagas y reversas.
 - **Archivo local:** [`_archive/2026-10-31-cubo-carrusel/`](_archive/2026-10-31-cubo-carrusel/ARCHIVO.md), con código, recursos, pruebas y documentación del estado anterior. Está excluido de Git. La propuesta pendiente de partículas reactivas del cubo se archiva con esa dirección.
 - **Última publicación comprobada · 1 de noviembre** (`817c9ff`), con [despliegue correcto](https://github.com/RubyPG/Portfolio-Web/actions/runs/41315705665) en [GitHub Pages](https://rubypg.github.io/Portfolio-Web/). Formspree `myeeyrzo` y `noindex, follow` ya estaban publicados. Dominio `ruben.sepharim.eu` confirmado; DNS y dominio personalizado pendientes. Ver [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md) y [Sobre mí y contacto](portfolio-vault/sobre-mi.md).
 - **Validación del 1 de noviembre:** 81 pruebas correctas, incluidas las regresiones de zoom, lectura nativa del resumen, cadencia/caché del terreno, ángulos de transición, invalidación del radar y retrato interactivo. Compilación, TypeScript, ESLint y formato correctos; lectura revisada entre 320 y 1440 px, sin desbordamiento horizontal. Ondas activas durante el fundido de ida/vuelta y pausadas al ocultarse o abrir el menú, verificadas en escritorio y móvil. Revelado con cursor quieto y entrada progresiva tras reposo comprobados en Chromium; el modo reducido conserva el PNG. La selección mantiene el terreno visible sin velo blanco; las pruebas conservan las regresiones de Mi stack, radar, Contacto, menú y movimiento reducido.
@@ -93,6 +100,8 @@ Zona personal: [About.tsx](portfolio-web/src/components/sections/About.tsx), [Co
 Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La auditoría completa señala cinco avisos de alta severidad en la cadena de desarrollo de ESLint (`braces` → `micromatch` → `fast-glob`); no se ha aplicado la degradación de Next ESLint propuesta por npm. Revisar cuando exista una actualización compatible.
 
 ## Siguiente paso
+
+Revisar en el navegador real la sensación del menú y de la ficha tras la migración a anime.js. En Chromium la ficha de GSAP completaba la expansión en unos 0,6 s pese a estar configurada a 0,8 s; la nueva respeta los 0,8 s. Si se prefiere el ritmo anterior, se ajusta `DETAIL_DURATION`. Decidir si se publica una versión WebP con pérdida del retrato (unos 124 KB) para bajar más el LCP móvil, y si se retiran el PNG y las fuentes `.ttf`/`.otf` sin uso de `public/`.
 
 Comprobar la nueva escala de lectura en el Oppo físico de Rubén y la sensación del gesto, incluido el revelado táctil del retrato. La emulación no reproduce sus ajustes personales de pantalla y tamaño de texto.
 

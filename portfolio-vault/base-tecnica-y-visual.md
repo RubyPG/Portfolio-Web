@@ -39,16 +39,14 @@ Validación del 4 de noviembre: 87 pruebas, TypeScript, ESLint, formato y compil
 | Next.js con App Router y React | Framework y componentes. Server Components por defecto; componentes cliente donde haga falta interactividad. |
 | TypeScript | Tipado del código y los datos. |
 | Tailwind CSS | Estilos y tokens de diseño. |
-| anime.js | Motor elegido por Rubén el 31 de octubre: entrada de Hero y todas las transiciones entre escenas. |
-| GSAP y `@gsap/react` | Dependencias heredadas de componentes internos de menú y fichas; fuera de las escenas migradas. No usar en animaciones nuevas. |
-| ScrollTrigger | Disponible dentro de `gsap` si se necesita vincular una animación al scroll; ya no interviene en `LandingStory`. |
-| Lenis | Herramienta elegida si se incorpora smooth scrolling; activarla solo cuando mejore la experiencia. |
+| anime.js | Única librería de animación ([ADR 0001](decisiones/0001-anime-js-unica-libreria-de-animacion.md)): Hero, escenas, selección de proyectos, menú y ficha. Se carga de forma diferida mediante `src/lib/motion.ts`. |
+| Lenis | Herramienta elegida si se incorpora smooth scrolling; activarla solo cuando mejore la experiencia y sincronizarla con el reloj de escenas de anime.js. |
 | Lucide React | Iconos. |
 | Three.js y React Three Fiber | Solo si el diseño necesita 3D; instalación y carga diferidas hasta entonces. |
 | ESLint y Prettier | Análisis y formato del código. |
 | Node.js | Desarrollo y compilación; ejecución en producción solo si se necesitan funciones de servidor. |
 
-No se prevé Express ni un backend independiente. Anime.js sustituye la decisión inicial de GSAP como motor principal; CSS sigue siendo adecuado para transiciones sencillas de interfaz.
+No se prevé Express ni un backend independiente. Anime.js sustituye la decisión inicial de GSAP, que se retiró por completo el 14 de diciembre de 2026; CSS sigue siendo adecuado para transiciones sencillas de interfaz.
 
 ## Organización
 
@@ -63,7 +61,7 @@ La estructura propuesta es la guía de organización dentro de `portfolio-web/`.
 | `src/components/sections/` | Secciones de las páginas. |
 | `src/components/animations/` | Comportamientos de animación reutilizables. |
 | `src/hooks/` | Hooks compartidos cuando exista reutilización real. |
-| `src/lib/` | Utilidades y módulo de registro de GSAP utilizado por componentes cliente. |
+| `src/lib/` | Utilidades; `motion.ts` es el único punto de entrada a anime.js (import dinámico). |
 | `src/providers/` | Integraciones globales; `SmoothScrollProvider.tsx` cuando se incorpore Lenis. |
 | `src/data/projects.ts` | Datos de los proyectos. |
 | `src/data/stack.ts` | Tecnologías y grupos de «Mi stack». |
@@ -77,7 +75,7 @@ Las configuraciones de Next.js, TypeScript, ESLint y Prettier, `package.json` y 
 - Mantener pequeñas las fronteras de `"use client"`; no convertir toda la página en componente cliente por sus animaciones.
 - Usar anime.js con limpieza de animaciones, estilos y listeners al desmontar o activar movimiento reducido. Mantener un único reloj por transición.
 - Respetar `prefers-reduced-motion`, mantener el contenido accesible sin efectos y comprobar teclado, foco y contraste.
-- Partir del scroll nativo. Si se incorpora Lenis, sincronizarlo con ScrollTrigger mediante un único bucle de actualización y limpiar sus suscripciones al desmontar. [Integración oficial de Lenis](https://github.com/darkroomengineering/lenis#gsap-scrolltrigger).
+- Partir del scroll nativo. Si se incorpora Lenis, sincronizarlo con el reloj de escenas mediante un único bucle de actualización y limpiar sus suscripciones al desmontar.
 - Comprobar móvil y escritorio, optimizar imágenes y fuentes y vigilar Core Web Vitals. Cargar bajo demanda los recursos pesados que no sean críticos para la primera vista.
 - No crear utilidades, providers o dependencias por previsión.
 
@@ -87,7 +85,7 @@ La aplicación está inicializada en `portfolio-web/` con Next.js 16.4, React 19
 
 ESLint y Prettier están configurados. No se ha inicializado Git; la raíz común y sus exclusiones se gestionarán según `AGENTS.md`. `agentRules: false` en Next.js evita que se genere otra copia de las normas dentro de la aplicación.
 
-Anime.js gestiona la entrada de la Hero y las transiciones completas entre etapas mediante `scene-clock.ts`. `LandingStory` no usa GSAP ni ScrollTrigger; `scene-input.ts` interpreta los gestos y las timelines sincronizan la posición del documento. OGL se reutiliza en DitherVeil y PatternWaves; Topography emplea WebGL2 directamente. Quedan componentes internos anteriores que usan GSAP; no se ha eliminado la dependencia del repositorio.
+Anime.js gestiona la entrada de la Hero y las transiciones completas entre etapas mediante `scene-clock.ts`. `scene-input.ts` interpreta los gestos y las timelines sincronizan la posición del documento. OGL se reutiliza en DitherVeil y PatternWaves; Topography emplea WebGL2 directamente. El menú y la ficha también usan anime.js desde el 14 de diciembre de 2026; GSAP ya no es una dependencia.
 
 ## Hero principal
 
@@ -95,10 +93,10 @@ La petición del 18 de octubre de 2026 fija una portada editorial de `100svh` co
 
 - Fondo Pebble Mist `#E4EAE8`, títulos Sangria Deep `#7A1229` y firma RubenPG Jade Botanical `#479C73`, de la paleta confirmada. Sin `mix-blend-mode: difference` ni inversión del texto. La firma verde es la última decisión explícita del usuario.
 - League Gothic real para ambos títulos y Amazed real para la firma, declaradas mediante `@font-face` y servidas desde `public/fonts/`.
-- La fotografía está en `portfolio-web/public/images/ruben-hero.png`; ya no hay una copia suelta en la raíz. SHA-256 observado el 19 de octubre de 2026: `ED3E58EAB9572AFA1560608EA9BA9EC2A4D1A581149CE930ADBBABE4D4906CC7`, tamaño de 1.385.044 bytes y última modificación registrada el 19 de octubre de 2026 a las 01:01:16. Registro histórico anterior a la optimización del 22 de octubre: una recompresión PNG sin pérdida lo reduce a 1.202.878 bytes, con SHA-256 `365470D2CC20E652D81DA6BF9BF8A84AB92B762E5E24FDAD761DF240993A184A`. La comparación completa de RGBA y dimensiones confirma píxeles y transparencia idénticos; la copia original se conserva solo en `_temp/`, fuera de la publicación. Conserva la transparencia y se muestra sin deformación mediante `object-fit: contain`. Una máscara CSS inferior y lateral atenúa los cortes; un filtro SVG aplicado solo a `SourceAlpha` suaviza el contorno real sin difuminar la cara ni la textura de la foto. El borde superior usa una atenuación leve: 70 % de opacidad en el límite del PNG, recuperando el 100 % al 4 % de altura. Se integra con el fondo real, sin pintar blanco ni añadir otra imagen.
-- Capas absolutas con `z-index`, tamaño de letra adaptable y composición específica para pantallas verticales. FULLSTACK y DEVELOPER son dos elementos `h1` independientes y la foto se intercala entre ambos.
+- La web sirve `portfolio-web/public/images/ruben-hero.webp` desde el 14 de diciembre de 2026: WebP sin pérdida de 820.688 bytes, con todos los píxeles visibles idénticos al PNG (solo cambia el color oculto bajo transparencia total). El PNG se conserva junto a él. La fotografía original está en `portfolio-web/public/images/ruben-hero.png`; ya no hay una copia suelta en la raíz. SHA-256 observado el 19 de octubre de 2026: `ED3E58EAB9572AFA1560608EA9BA9EC2A4D1A581149CE930ADBBABE4D4906CC7`, tamaño de 1.385.044 bytes y última modificación registrada el 19 de octubre de 2026 a las 01:01:16. Registro histórico anterior a la optimización del 22 de octubre: una recompresión PNG sin pérdida lo reduce a 1.202.878 bytes, con SHA-256 `365470D2CC20E652D81DA6BF9BF8A84AB92B762E5E24FDAD761DF240993A184A`. La comparación completa de RGBA y dimensiones confirma píxeles y transparencia idénticos; la copia original se conserva solo en `_temp/`, fuera de la publicación. Conserva la transparencia y se muestra sin deformación mediante `object-fit: contain`. Una máscara CSS inferior y lateral atenúa los cortes; un filtro SVG aplicado solo a `SourceAlpha` suaviza el contorno real sin difuminar la cara ni la textura de la foto. El borde superior usa una atenuación leve: 70 % de opacidad en el límite del PNG, recuperando el 100 % al 4 % de altura. Se integra con el fondo real, sin pintar blanco ni añadir otra imagen.
+- Capas absolutas con `z-index`, tamaño de letra adaptable y composición específica para pantallas verticales. FULLSTACK y DEVELOPER son dos capas de texto independientes y la foto se intercala entre ambos. Desde el 14 de diciembre de 2026 son decorativas (`aria-hidden`) y la página tiene un único `h1` visualmente oculto: «RubenPG, Fullstack Developer».
 - La sección dispone de `data-hero` y sus cuatro elementos de `data-hero-layer="fullstack|portrait|developer|signature"` (un valor distinto por elemento). Son texto HTML y una fotografía independiente, no una composición aplanada. Su salida hacia proyectos se coordina desde `LandingStory`, según la petición posterior del usuario.
-- Entrada inicial con GSAP: la fotografía aparece mediante un fade-in de 1 s al retirarse la carga, FULLSTACK llega desde la izquierda, DEVELOPER desde la derecha y RubenPG desde abajo. El fade solo modifica opacidad y visibilidad, conservando posición, filtro y máscara del PNG. `useGSAP()` limita y limpia las animaciones del componente; con `prefers-reduced-motion` se muestra directamente la composición final. La firma conserva su inclinación y proximidad al extremo inferior derecho del título.
+- Entrada inicial con anime.js: la fotografía aparece mediante un fade-in de 1 s al retirarse la carga, FULLSTACK llega desde la izquierda, DEVELOPER desde la derecha y RubenPG desde abajo. El fade solo modifica opacidad y visibilidad, conservando posición, filtro y máscara del PNG. La timeline se revierte al desmontar; con `prefers-reduced-motion` se muestra directamente la composición final. La firma conserva su inclinación y proximidad al extremo inferior derecho del título.
 - Refinamiento con Taste, UI UX Pro Max e Impeccable: títulos a `30cqw` dentro de límites, composición más compacta y foto entre el 90 % y el 100 % del alto disponible. La firma reduce su peso en móvil y se posiciona a partir del borde inferior de DEVELOPER, con un límite que evita recortes en pantallas bajas. La altura y las posiciones son fluidas; se ha retirado el breakpoint de relación de aspecto que reducía la fotografía bruscamente al pasar de 800 a 801 px en tablet. El degradado inferior termina al 96 % del PNG para evitar una línea residual. League Gothic y Amazed se precargan desde el layout, conservando `@font-face`.
 - League Gothic tiene licencia OFL. Amazed se ha descargado de [DaFont](https://www.dafont.com/amazed.font) para la maqueta local; el archivo incluido limita el uso a fines personales no lucrativos. La [FAQ del autor](https://jadatype.com/faq/) exige una licencia Webfont para incrustar la fuente en una web; sus [licencias](https://jadatype.com/license/) contemplan sitios personales y comerciales. Resolver ese permiso antes de publicar, sin asumir que todo portfolio sea lucrativo. Las licencias originales acompañan a las fuentes.
 
@@ -161,7 +159,7 @@ Petición del 19 de octubre de 2026: mostrar el componente CallChip de React Bit
 
 Al pulsar un SVG, este viaja a la cabecera de la captura. Se mantienen el marco con el degradado propio, «Qué resuelve», «Mi aportación», tecnologías disponibles y «Ver proyecto». El terreno conserva su intensidad al seleccionar: se elimina el velo Pebble de pantalla, manteniendo el blanco únicamente dentro del marco/captura. «Cerrar» o Escape invierten la selección y devuelven el foco al proyecto elegido.
 
-La ficha `ProjectDetail` conserva el comportamiento aprobado: expansión del marco y logo persistente junto al título, texto con scroll interior y regreso a la misma selección. Se abre por botón o un gesto nuevo desde la preselección estable; al cerrar no se reabre por inercia. La implementación heredada de la ficha y el menú sigue usando GSAP; todas las animaciones nuevas usan anime.js. ProjectPreview recibe el mismo progreso de selección sin un motor adicional.
+La ficha `ProjectDetail` conserva el comportamiento aprobado: expansión del marco y logo persistente junto al título, texto con scroll interior y regreso a la misma selección. Se abre por botón o un gesto nuevo desde la preselección estable; al cerrar no se reabre por inercia. La ficha y el menú usan anime.js con los mismos tiempos y curvas que su versión anterior en GSAP. ProjectPreview recibe el mismo progreso de selección sin un motor adicional.
 
 Las capturas reales siguen pendientes; se conserva `capturas/sin-captura.svg` con un texto explícito. No se atribuyen tecnologías sin confirmar a Sophos. «Diseño y desarrollo completos.» está confirmado para ambos proyectos.
 
