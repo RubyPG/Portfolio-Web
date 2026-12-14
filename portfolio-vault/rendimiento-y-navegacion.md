@@ -8,7 +8,31 @@
 - El menú suspende la interacción con la escena. Tiene cierre por Escape, control de foco y alternativa inmediata con movimiento reducido. Navegar desde una ficha abierta limpia la ficha y su selección para recuperar el mapa de proyectos.
 - Subir el nuevo portfolio a `RubyPG/Portfolio-Web`, directamente sobre `main`, conservando el historial anterior. Se versionan `portfolio-web/`, `portfolio-vault/` y las normas/documentación de raíz. `_archive/`, `_temp/`, dependencias, compilados y secretos quedan excluidos.
 
+## anime.js única y carga diferida · 14 de diciembre de 2026
+
+Medición sobre `next build` de producción: suma de los scripts referenciados por `index.html`, gzip -9 calculado localmente.
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| JS inicial | 908.181 B (286.916 gzip) | 801.372 B (245.779 gzip) |
+| anime.js + escenas | en el chunk inicial, junto a GSAP | chunk diferido de 38.942 B (15.034 gzip) |
+| Retrato | PNG 1.202.878 B | WebP sin pérdida 820.688 B |
+
+Lighthouse 13.8 (Chromium headless, `next start` local, 3 ejecuciones, mediana):
+
+| | Móvil antes | Móvil después | Escritorio antes | Escritorio después |
+| --- | --- | --- | --- | --- |
+| Rendimiento | 61 | 64 | 58 (una de 3 en 95) | 97 |
+| LCP | 8,4 s | 6,6 s | 1,5 s | 1,2 s |
+| TBT | 570 ms | 500 ms | 260 ms | 10 ms |
+| CLS | 0 | 0 | 0,75 (una de 3 en 0) | 0 |
+| Peso total | 1.602 KB | 1.204 KB | 1.602 KB | 1.204 KB |
+
+Son datos de laboratorio con red y CPU simuladas, no de campo. En móvil, el LCP es el retrato y lo retrasa sobre todo el cargador inicial; una versión WebP con pérdida queda pendiente de decisión de Rubén. Las fuentes ya se sirven en WOFF2 con `font-display: swap`; las imágenes de proyectos se cargan con la ficha.
+
 ## Corrección del menú
+
+Registro histórico de la versión con GSAP, retirada el 14 de diciembre de 2026 ([ADR 0001](decisiones/0001-anime-js-unica-libreria-de-animacion.md)).
 
 El desplazamiento inicial `translateX(100%)` del CSS se interpretaba como píxeles al inicializar GSAP. Animar solo `xPercent` conservaba ese desplazamiento adicional, dejando el panel fuera de posición. La animación ahora restablece `x: 0` explícitamente y se inicializa cuando termina la carga, con el menú visible para medirlo. El CSS sigue ocultando los paneles antes de hidratar.
 
@@ -63,7 +87,7 @@ El carrusel y las partículas citados en esta revisión se archivaron el 31 de o
 
 Build de producción, TypeScript, ESLint, formato y cinco suites de pruebas permanentes: correctos. El detector Impeccable no encuentra incidencias en el menú y las superficies ajustadas. Comparación de los scripts modernos incluidos en el HTML de producción (excluido `nomodule`): 724.953 → 714.832 bytes; gzip calculado localmente: 224.268 → 220.302 bytes. Incluye el nuevo menú. Son tamaños de artefactos, no una captura de transferencia de red.
 
-Las pruebas permanentes de `portfolio-web/tests/` ejecutan código real de los controladores, con GSAP real y sustitutos explícitos para DOM/canvas/GPU. Comprueban gestos nuevos frente a inercia, saltos directos del menú, entrada y reversa, foco, limpieza, visibilidad y movimiento reducido. No son capturas ni pruebas de píxeles.
+Las pruebas permanentes de `portfolio-web/tests/` ejecutan código real de los controladores, con anime.js real (GSAP en las versiones anteriores al 14 de diciembre de 2026) y sustitutos explícitos para DOM/canvas/GPU. Comprueban gestos nuevos frente a inercia, saltos directos del menú, entrada y reversa, foco, limpieza, visibilidad y movimiento reducido. No son capturas ni pruebas de píxeles.
 
 En aquella revisión, la comprobación visual y la medición real de FPS/Core Web Vitals quedaron pendientes por una denegación de acceso al origen local. La revisión del 31 de octubre sí dispone de acceso y queda documentada arriba. No sortearla mediante otro puerto, hostname o herramienta. Los ahorros de bytes y de operaciones redundantes no se presentan como una medición de velocidad del navegador.
 

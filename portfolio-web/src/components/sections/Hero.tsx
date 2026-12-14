@@ -2,7 +2,7 @@
 
 import { useId, useRef, useLayoutEffect } from "react";
 import type { Ref } from "react";
-import { createTimeline } from "animejs";
+import { loadMotion, loadedMotion, type MotionKit } from "@/lib/motion";
 import { assetPath } from "@/lib/asset-path";
 import { DitherVeil } from "@/components/ui/DitherVeil";
 import type { DitherVeilHandle } from "@/components/ui/DitherVeil";
@@ -28,10 +28,13 @@ export function Hero({
     if (!ready || window.scrollY > 8 || !hero.current) return;
     const container = hero.current;
     const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    let timeline: ReturnType<typeof createTimeline> | undefined;
+    let timeline: ReturnType<MotionKit["createTimeline"]> | undefined;
+    let createTimeline: MotionKit["createTimeline"] | undefined;
+    let disposed = false;
     const run = () => {
       timeline?.revert();
-      if (!media.matches) return;
+      timeline = undefined;
+      if (!media.matches || !createTimeline) return;
       const layer = (name: string) =>
         container.querySelector<HTMLElement>(`[data-hero-enter="${name}"]`)!;
       timeline = createTimeline({
@@ -59,9 +62,22 @@ export function Hero({
           600,
         );
     };
-    run();
+    // Preloaded by the intro. If the chunk arrives late, the composition is
+    // already visible: keep it still instead of hiding and replaying it.
+    const kit = loadedMotion();
+    if (kit) {
+      createTimeline = kit.createTimeline;
+      run();
+    } else
+      void loadMotion().then(
+        (late) => {
+          if (!disposed) createTimeline = late.createTimeline;
+        },
+        () => {},
+      );
     media.addEventListener("change", run);
     return () => {
+      disposed = true;
       media.removeEventListener("change", run);
       timeline?.revert();
     };
@@ -72,7 +88,7 @@ export function Hero({
       ref={hero}
       id="inicio"
       className={styles.hero}
-      aria-labelledby="hero-fullstack hero-developer"
+      aria-labelledby="hero-title"
       data-hero
     >
       <div
@@ -101,16 +117,20 @@ export function Hero({
           </filter>
         </defs>
       </svg>
+      {/* One document heading; the split display words below are decorative. */}
+      <h1 id="hero-title" className={styles.visuallyHidden}>
+        RubenPG, Fullstack Developer
+      </h1>
       <div className={styles.composition}>
-        <h1
-          id="hero-fullstack"
+        <p
           className={`${styles.title} ${styles.fullstack}`}
           data-hero-layer="fullstack"
+          aria-hidden="true"
         >
           <span className={styles.enter} data-hero-enter="fullstack">
             FULLSTACK
           </span>
-        </h1>
+        </p>
         <div
           className={styles.portrait}
           data-hero-layer="portrait"
@@ -120,22 +140,26 @@ export function Hero({
             ref={portraitRef}
             className={styles.portraitContent}
             data-hero-enter="portrait"
-            src={assetPath("/images/ruben-hero.png")}
+            src={assetPath("/images/ruben-hero.webp")}
             alt="Retrato de Rubén"
             width={1086}
             height={1448}
           />
         </div>
-        <h1
-          id="hero-developer"
+        <p
           className={`${styles.title} ${styles.developer}`}
           data-hero-layer="developer"
+          aria-hidden="true"
         >
           <span className={styles.enter} data-hero-enter="developer">
             DEVELOPER
           </span>
-        </h1>
-        <p className={styles.signature} data-hero-layer="signature">
+        </p>
+        <p
+          className={styles.signature}
+          data-hero-layer="signature"
+          aria-hidden="true"
+        >
           <span className={styles.enter} data-hero-enter="signature">
             RubenPG
           </span>

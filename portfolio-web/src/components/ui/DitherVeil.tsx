@@ -100,7 +100,7 @@ export function DitherVeil({
         });
         controller.current.setRevealProgress(revealProgress.current);
       } catch {
-        // Keep the original PNG if image decoding or WebGL is unavailable.
+        // Keep the original image if decoding or WebGL is unavailable.
         if (current === generation) delete container.dataset.ditherReady;
       }
     };
@@ -136,6 +136,7 @@ export function DitherVeil({
         height={height}
         draggable={false}
         preload
+        fetchPriority="high"
         unoptimized
       />
       <div ref={surface} className={styles.surface} aria-hidden="true" />

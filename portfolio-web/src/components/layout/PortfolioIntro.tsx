@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LandingStory } from "@/components/layout/LandingStory";
 import CallChip from "@/components/ui/CallChip";
+import { loadMotion } from "@/lib/motion";
 import styles from "./PortfolioIntro.module.css";
 
 type IntroPhase = "loading" | "done" | "ready" | "fallback";
@@ -47,6 +48,8 @@ export function PortfolioIntro() {
         document.fonts.load('400 1em "League Gothic"'),
         document.fonts.load('400 1em "Amazed"'),
         portrait?.decode() ?? Promise.reject(new Error("Portrait unavailable")),
+        // The story mounts its scenes synchronously once this chunk is here.
+        loadMotion(),
       ]).then(
         () => true,
         () => false,

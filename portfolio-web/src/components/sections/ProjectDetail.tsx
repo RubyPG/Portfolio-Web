@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
 import type { Project } from "@/data/projects";
 import { assetPath } from "@/lib/asset-path";
 import { isViewportZoomed } from "@/lib/scene-input";
 import {
   getProjectCardBackground,
   getProjectCardBackgroundCss,
-  PROJECT_CARD_RADIUS,
 } from "@/lib/project-card";
 import { getProjectPreviewComposition } from "@/lib/project-preview";
 import { getProjectMedia } from "@/lib/project-media";
+import { loadMotion, loadedMotion, type MotionKit } from "@/lib/motion";
+import type { SceneClock } from "@/lib/scene-clock";
+import {
+  createStyleWriter,
+  DETAIL_DURATION,
+  measureDetailLayout,
+  renderProjectDetail,
+} from "./project-detail-motion";
 import { ProjectMediaGallery } from "./ProjectMediaGallery";
 import styles from "./ProjectDetail.module.css";
-
-gsap.registerPlugin(useGSAP);
 
 export interface ProjectDetailRect {
   x: number;
@@ -51,7 +54,8 @@ export function ProjectDetail({
   const logoSlot = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const timeline = useRef<gsap.core.Timeline | null>(null);
+  const controller = useRef<((open: boolean) => void) | null>(null);
+  const styleWriter = useRef<ReturnType<typeof createStyleWriter> | null>(null);
   const progress = useRef(0);
   const exited = useRef(false);
   const callbacks = useRef({ open, onClose, onEntered, onExited });
@@ -70,263 +74,190 @@ export function ProjectDetail({
     callbacks.current = { open, onClose, onEntered, onExited };
   }, [open, onClose, onEntered, onExited]);
 
-  useGSAP(
-    () => {
-      const host = root.current;
-      const background = surface.current;
-      const backgroundWash = wash.current;
-      const image = logo.current;
-      const destination = logoSlot.current;
-      const copy = content.current;
-      if (
-        !host ||
-        !background ||
-        !backgroundWash ||
-        !image ||
-        !destination ||
-        !copy
-      )
-        return;
+  useLayoutEffect(() => {
+    const host = root.current;
+    const background = surface.current;
+    const backgroundWash = wash.current;
+    const image = logo.current;
+    const destination = logoSlot.current;
+    const copy = content.current;
+    const cover = preview.current;
+    if (
+      !host ||
+      !background ||
+      !backgroundWash ||
+      !image ||
+      !destination ||
+      !copy ||
+      !cover
+    )
+      return;
 
-      const setReadable = (readable: boolean) => {
-        copy.inert = !readable;
-        copy.setAttribute("aria-hidden", String(!readable));
-        host.dataset.entered = String(readable);
-      };
-      const exit = () => {
-        if (callbacks.current.open || exited.current) return;
-        exited.current = true;
-        callbacks.current.onExited();
-      };
-      const destinationRect = () => {
-        const hostRect = host.getBoundingClientRect();
-        const slotRect = destination.getBoundingClientRect();
-        return {
-          x: slotRect.left - hostRect.left,
-          y: slotRect.top - hostRect.top,
-          width: slotRect.width,
-          height: slotRect.height,
-        };
-      };
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      );
+    const setReadable = (readable: boolean) => {
+      copy.inert = !readable;
+      copy.setAttribute("aria-hidden", String(!readable));
+      host.dataset.entered = String(readable);
+    };
+    const exit = () => {
+      if (callbacks.current.open || exited.current) return;
+      exited.current = true;
+      callbacks.current.onExited();
+    };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const showcase = host.parentElement;
+    const corners = Array.from(
+      showcase?.querySelectorAll<HTMLElement>("[data-project-corner]") ?? [],
+    );
+    const chrome = Array.from(
+      showcase?.querySelectorAll<HTMLElement>("[data-project-chrome]") ?? [],
+    );
+    // One writer for the detail's lifetime: rebuilding for a new source rect
+    // overwrites the same properties instead of flashing back to the CSS
+    // defaults (which would hide and blur the focused heading).
+    const styles = (styleWriter.current ??= createStyleWriter());
 
-      const animation = gsap.timeline({
-        paused: true,
-        defaults: { duration: 0.8, ease: "power3.inOut" },
-        onUpdate: () => {
-          progress.current = animation.progress();
-          // A resize can seek to zero with events suppressed. Closing is an
-          // endpoint state, not dependent on receiving a single GSAP callback.
-          if (!callbacks.current.open && progress.current === 0) {
-            setReadable(false);
-            exit();
-          }
-        },
-        onComplete: () => {
-          if (!callbacks.current.open) return;
-          setReadable(true);
-          callbacks.current.onEntered?.();
-        },
-        onReverseComplete: () => {
-          setReadable(false);
-          exit();
+    // Layout is read once per refresh, never on every frame.
+    let layout = measureDetailLayout(host, destination);
+    const render = (value: number) => {
+      progress.current = value;
+      renderProjectDetail(styles.write, value, layout, {
+        background,
+        backgroundWash,
+        image,
+        copy,
+        cover,
+        corners,
+        chrome,
+        source: {
+          x: sourceRect.x,
+          y: sourceRect.y,
+          width: sourceWidth,
+          height: sourceHeight,
+          logoX: sourceLogoX,
+          logoY: sourceLogoY,
+          logoSize: sourceLogoSize,
         },
       });
-      timeline.current = animation;
-      animation
-        .fromTo(
-          background,
-          {
-            x: sourceRect.x,
-            y: sourceRect.y,
-            scaleX: 1,
-            scaleY: 1,
-            borderRadius: PROJECT_CARD_RADIUS,
-          },
-          {
-            x: 0,
-            y: 0,
-            scaleX: () => host.clientWidth / sourceWidth,
-            scaleY: () => host.clientHeight / sourceHeight,
-            borderRadius: 0,
-          },
-          0,
-        )
-        .fromTo(
-          image,
-          {
-            x: sourceLogoX,
-            y: sourceLogoY,
-            scaleX: 1,
-            scaleY: 1,
-          },
-          {
-            x: () => destinationRect().x,
-            y: () => destinationRect().y,
-            scaleX: () => destinationRect().width / sourceLogoSize,
-            scaleY: () => destinationRect().height / sourceLogoSize,
-          },
-          0,
-        )
-        .fromTo(
-          backgroundWash,
-          { opacity: 0 },
-          { opacity: 0.96, duration: 0.52, ease: "power2.inOut" },
-          0.24,
-        )
-        .fromTo(
-          copy,
-          { autoAlpha: 0 },
-          { autoAlpha: 1, duration: 0.32, ease: "power2.out" },
-          0.48,
-        );
-      // Keep the same corner logo visible throughout the surface expansion.
-      animation.fromTo(
-        preview.current,
-        { autoAlpha: 1 },
-        { autoAlpha: 0, duration: 0.36, ease: "power2.inOut" },
-        0,
-      );
-
-      // Animate the four corner groups independently. Their parent wrappers
-      // remain owned by LandingStory, so returning to the Hero still scrubs.
-      const showcase = host.parentElement;
-      const corners = showcase?.querySelectorAll<HTMLElement>(
-        "[data-project-corner]",
-      );
-      corners?.forEach((corner) => {
-        const direction = corner.dataset.projectCorner;
-        const horizontal = direction === "left" || direction === "right";
-        const sign = direction === "left" || direction === "up" ? -1 : 1;
-        animation.fromTo(
-          corner,
-          { x: 0, y: 0, xPercent: 0, yPercent: 0, autoAlpha: 1 },
-          {
-            x: () => (horizontal ? sign * host.clientWidth * 0.07 : 0),
-            y: () => (horizontal ? 0 : sign * host.clientHeight * 0.07),
-            xPercent: horizontal ? sign * 110 : 0,
-            yPercent: horizontal ? 0 : sign * 110,
-            autoAlpha: 0,
-            duration: 0.38,
-            ease: "power2.in",
-          },
-          0,
-        );
-      });
-      const chrome = showcase?.querySelectorAll<HTMLElement>(
-        "[data-project-chrome]",
-      );
-      if (chrome?.length) {
-        animation.fromTo(
-          chrome,
-          { "--chrome-backdrop-opacity": 1 },
-          { "--chrome-backdrop-opacity": 0, duration: 0.3, ease: "power2.in" },
-          0,
-        );
-      }
-
-      animation.progress(progress.current, true);
-      setReadable(progress.current === 1 && callbacks.current.open);
-      if (callbacks.current.open) {
-        if (reducedMotion.matches) animation.progress(1);
-        else animation.timeScale(1).play();
-      } else if (progress.current > 0) {
-        if (reducedMotion.matches) animation.progress(0);
-        else animation.timeScale(1).reverse();
-      } else {
+      // A resize can seek to zero silently. Closing is an endpoint state,
+      // not dependent on receiving a single completion callback.
+      if (!callbacks.current.open && value === 0) {
+        setReadable(false);
         exit();
       }
+    };
 
-      const refresh = () => {
-        const currentProgress = animation.progress();
-        // Force a fresh render even when the timeline was already at its end.
-        animation
-          .invalidate()
-          .progress(0, true)
-          .progress(currentProgress, true);
-        if (!callbacks.current.open && currentProgress === 0) {
-          setReadable(false);
-          exit();
+    let clock: SceneClock | null = null;
+    let disposed = false;
+    const travel = (open: boolean) => {
+      const target = open ? 1 : 0;
+      if (open) exited.current = false;
+      if (!clock || reducedMotion.matches) {
+        // Keep the clock in step so a later refresh cannot rewind the pose.
+        clock?.progress(target, true);
+        render(target);
+        if (open && callbacks.current.open) {
+          setReadable(true);
+          callbacks.current.onEntered?.();
         }
-      };
-      let refreshFrame = 0;
-      let disposed = false;
-      const scheduleRefresh = () => {
-        if (disposed || refreshFrame) return;
-        refreshFrame = requestAnimationFrame(() => {
-          refreshFrame = 0;
-          if (!disposed) refresh();
-        });
-      };
-      const resize = new ResizeObserver(scheduleRefresh);
-      resize.observe(host);
-      resize.observe(destination);
-      const heading = destination.parentElement;
-      if (heading) resize.observe(heading);
-      // Font metrics can move the logo within an unchanged viewport.
-      document.fonts.ready.then(scheduleRefresh, scheduleRefresh);
-      document.fonts.addEventListener("loadingdone", scheduleRefresh);
-      const updateMotionPreference = () => {
-        if (!reducedMotion.matches) return;
-        if (callbacks.current.open) animation.progress(1);
-        else animation.progress(0);
-      };
-      reducedMotion.addEventListener("change", updateMotionPreference);
-
-      return () => {
-        // useGSAP has already reverted/killed the child tweens here. Reading
-        // progress() now can report 1 for the emptied timeline; keep onUpdate's
-        // last rendered progress so a source-rect resize cannot skip the reveal.
-        timeline.current = null;
-        disposed = true;
-        cancelAnimationFrame(refreshFrame);
-        resize.disconnect();
-        document.fonts.removeEventListener("loadingdone", scheduleRefresh);
-        reducedMotion.removeEventListener("change", updateMotionPreference);
-      };
-    },
-    {
-      scope: root,
-      dependencies: [
-        project.slug,
-        sourceRect.x,
-        sourceRect.y,
-        sourceWidth,
-        sourceHeight,
-      ],
-      revertOnUpdate: true,
-    },
-  );
-
-  useGSAP(
-    () => {
-      const animation = timeline.current;
-      const copy = content.current;
-      if (!animation || !copy) return;
-      if (open) {
-        exited.current = false;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          animation.progress(1);
-        else animation.timeScale(1).play();
-      } else {
-        copy.inert = true;
-        copy.setAttribute("aria-hidden", "true");
-        if (animation.progress() === 0) {
-          if (!exited.current) {
-            exited.current = true;
-            callbacks.current.onExited();
-          }
-        } else if (
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) {
-          animation.progress(0);
-        } else animation.timeScale(1).reverse();
+        return;
       }
-    },
-    { dependencies: [open], scope: root },
-  );
+      if (open) clock.play();
+      else clock.reverse();
+    };
+    controller.current = travel;
+
+    render(progress.current);
+    setReadable(progress.current === 1 && callbacks.current.open);
+    const begin = (kit: MotionKit | null) => {
+      if (disposed) return;
+      if (kit)
+        clock = kit
+          .createSceneClock({
+            duration: DETAIL_DURATION,
+            onUpdate: render,
+            onComplete: () => {
+              if (!callbacks.current.open) return;
+              setReadable(true);
+              callbacks.current.onEntered?.();
+            },
+            onReverseComplete: () => {
+              setReadable(false);
+              exit();
+            },
+          })
+          .progress(progress.current, true);
+      if (callbacks.current.open) travel(true);
+      else if (progress.current > 0) travel(false);
+      else exit();
+    };
+    const kit = loadedMotion();
+    if (kit) begin(kit);
+    else void loadMotion().then(begin, () => begin(null));
+
+    const refresh = () => {
+      layout = measureDetailLayout(host, destination);
+      render(progress.current);
+    };
+    let refreshFrame = 0;
+    const scheduleRefresh = () => {
+      if (disposed || refreshFrame) return;
+      refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = 0;
+        if (!disposed) refresh();
+      });
+    };
+    const resize = new ResizeObserver(scheduleRefresh);
+    resize.observe(host);
+    resize.observe(destination);
+    const heading = destination.parentElement;
+    if (heading) resize.observe(heading);
+    // Font metrics can move the logo within an unchanged viewport.
+    document.fonts.ready.then(scheduleRefresh, scheduleRefresh);
+    document.fonts.addEventListener("loadingdone", scheduleRefresh);
+    const updateMotionPreference = () => {
+      if (reducedMotion.matches) travel(callbacks.current.open);
+    };
+    reducedMotion.addEventListener("change", updateMotionPreference);
+
+    return () => {
+      disposed = true;
+      if (controller.current === travel) controller.current = null;
+      clock?.kill();
+      cancelAnimationFrame(refreshFrame);
+      resize.disconnect();
+      document.fonts.removeEventListener("loadingdone", scheduleRefresh);
+      reducedMotion.removeEventListener("change", updateMotionPreference);
+    };
+  }, [
+    project.slug,
+    sourceRect.x,
+    sourceRect.y,
+    sourceWidth,
+    sourceHeight,
+    sourceLogoX,
+    sourceLogoY,
+    sourceLogoSize,
+  ]);
+
+  // Hand inline styles back to their owners, like a reverted timeline.
+  useLayoutEffect(() => () => styleWriter.current?.restore(), []);
+
+  useLayoutEffect(() => {
+    const copy = content.current;
+    if (!copy) return;
+    if (!open) {
+      copy.inert = true;
+      copy.setAttribute("aria-hidden", "true");
+      if (progress.current === 0) {
+        if (!exited.current) {
+          exited.current = true;
+          callbacks.current.onExited();
+        }
+        return;
+      }
+    }
+    controller.current?.(open);
+  }, [open]);
 
   useEffect(() => {
     const host = root.current;

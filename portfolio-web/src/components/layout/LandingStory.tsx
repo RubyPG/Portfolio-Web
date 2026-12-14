@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useState, useLayoutEffect } from "react";
-import { animate, eases } from "animejs";
-import { createSceneClock } from "@/lib/scene-clock";
+import { loadMotion, loadedMotion, type MotionKit } from "@/lib/motion";
 import { Hero } from "@/components/sections/Hero";
 import { TechStack } from "@/components/sections/TechStack";
 import { About } from "@/components/sections/About";
@@ -19,7 +18,6 @@ import {
   ProjectShowcase,
   type ProjectShowcaseHandle,
 } from "@/components/sections/ProjectShowcase";
-import { createEnvironmentTransition } from "@/components/animations/environment-transition";
 import type { DitherVeilHandle } from "@/components/ui/DitherVeil";
 import type { PatternWavesHandle } from "@/components/ui/PatternWaves";
 import { createSceneInput } from "@/lib/scene-input";
@@ -94,6 +92,11 @@ export function LandingStory({
     waves.current?.setTerrainProgress(0);
     waves.current?.setActive(true);
     const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    // Filled from the lazily loaded motion chunk before mountStory can run.
+    let animate: MotionKit["animate"];
+    let eases: MotionKit["eases"];
+    let createSceneClock: MotionKit["createSceneClock"];
+    let createEnvironmentTransition: MotionKit["createEnvironmentTransition"];
 
     const mountStory = () => {
       container.dataset.scrollStory = "";
@@ -128,7 +131,7 @@ export function LandingStory({
       let resizeFrame = 0;
       let focusFrame = 0;
       let restoreSceneFocus = false;
-      let menuAnimation: ReturnType<typeof animate> | null = null;
+      let menuAnimation: ReturnType<MotionKit["animate"]> | null = null;
       let resolveMenu: (() => void) | null = null;
       let queuedMenuFocus: HTMLElement | null = null;
       let renderedBusy: boolean | undefined;
@@ -761,13 +764,23 @@ export function LandingStory({
       };
     };
     let dispose: (() => void) | undefined;
+    let disposed = false;
     const onMotionChange = () => {
       dispose?.();
       dispose = media.matches ? mountStory() : undefined;
     };
-    onMotionChange();
-    media.addEventListener("change", onMotionChange);
+    const start = (kit: MotionKit) => {
+      if (disposed) return;
+      ({ animate, eases, createSceneClock, createEnvironmentTransition } = kit);
+      onMotionChange();
+      media.addEventListener("change", onMotionChange);
+    };
+    // The intro preloads the chunk, so the story normally mounts before paint.
+    const kit = loadedMotion();
+    if (kit) start(kit);
+    else void loadMotion().then(start, () => {});
     return () => {
+      disposed = true;
       media.removeEventListener("change", onMotionChange);
       dispose?.();
     };

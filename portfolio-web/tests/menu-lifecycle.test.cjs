@@ -1,13 +1,27 @@
-// Actual component controller + GSAP, with plain-object DOM stand-ins.
+// Actual menu controller + real Anime.js timelines, with plain-object DOM stand-ins.
 // Does not render a browser or assert visual results.
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
+const anime = require("animejs");
 const app = path.resolve(__dirname, "..");
 const ts = require(path.join(app, "node_modules/typescript"));
-const { gsap } = require(path.join(app, "node_modules/gsap/dist/gsap"));
-const source = ts.createSourceFile(
+const compile = (text) =>
+  ts.transpileModule(text, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+    },
+  }).outputText;
+
+const controllerCode = compile(
+  fs.readFileSync(
+    path.join(app, "src/components/ui/staggered-menu-controller.ts"),
+    "utf8",
+  ),
+);
+const componentSource = ts.createSourceFile(
   "StaggeredMenu.tsx",
   fs.readFileSync(
     path.join(app, "src/components/ui/StaggeredMenu.tsx"),
@@ -17,48 +31,50 @@ const source = ts.createSourceFile(
   true,
   ts.ScriptKind.TSX,
 );
-let callback, navigate;
-function visit(node) {
-  if (
-    ts.isCallExpression(node) &&
-    node.expression.getText(source) === "useGSAP"
-  )
-    callback = node.arguments[0].getText(source);
+let navigate;
+(function visit(node) {
   if (
     ts.isVariableDeclaration(node) &&
-    node.name.getText(source) === "navigate"
+    node.name.getText(componentSource) === "navigate"
   )
-    navigate = node.initializer.getText(source);
+    navigate = node.initializer.getText(componentSource);
   ts.forEachChild(node, visit);
-}
-visit(source);
-assert.ok(callback && navigate);
-const compile = (text) =>
-  ts.transpileModule(text, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.CommonJS,
-    },
-  }).outputText;
+})(componentSource);
+assert.ok(navigate, "navigate must remain independently exercisable");
+assert.ok(
+  !fs
+    .readFileSync(path.join(app, "package.json"), "utf8")
+    .match(/"(gsap|@gsap\/react)"/),
+  "GSAP is no longer a dependency",
+);
 
-function fixture(reduced = false, initialOffset = 0, ready = true) {
+class Style {
+  values = new Map();
+  getPropertyValue(property) {
+    return this.values.get(property) ?? "";
+  }
+  setProperty(property, value) {
+    this.values.set(property, value);
+  }
+  removeProperty(property) {
+    this.values.delete(property);
+  }
+}
+
+function fixture(reduced = false) {
   const timelines = [],
     frames = new Map(),
     calls = [],
     state = {};
   let nextFrame = 0;
   const document = { activeElement: null };
+  let selectors;
   class Element {
     constructor(name, parent) {
       Object.assign(this, {
         name,
         parent,
-        x: 0,
-        xPercent: 0,
-        yPercent: 0,
-        y: 0,
-        rotation: 0,
-        opacity: 1,
+        style: new Style(),
         scrollTop: 0,
         inert: false,
         disabled: false,
@@ -97,9 +113,6 @@ function fixture(reduced = false, initialOffset = 0, ready = true) {
     surface = new Element("surface", scope),
     trigger = new Element("trigger", scope);
   const layers = [new Element("jade", scope), new Element("sangria", scope)];
-  // CSSPlugin decomposes the stylesheet's translateX(100%) into a pixel x.
-  // Model that existing channel as well as xPercent; plain zeroed objects hid it.
-  for (const sheet of [surface, ...layers]) sheet.x = initialOffset;
   const links = Array.from(
     { length: 7 },
     (_, i) => new Element("link" + i, surface),
@@ -115,7 +128,7 @@ function fixture(reduced = false, initialOffset = 0, ready = true) {
     horizontal = new Element("horizontal", trigger),
     vertical = new Element("vertical", trigger),
     backdrop = new Element("backdrop", scope);
-  const selectors = new Map([
+  selectors = new Map([
     ["[data-menu-layer]", layers],
     ["[data-menu-link]", links.slice(0, 5)],
     ["[data-menu-label]", labels],
@@ -153,58 +166,75 @@ function fixture(reduced = false, initialOffset = 0, ready = true) {
   const navigationDone = new Promise((resolve) => {
     resolveNavigation = resolve;
   });
-  const context = {
-    ready,
-    gsap: {
-      ...gsap,
-      utils: { ...gsap.utils, toArray: (selector) => selectors.get(selector) },
-      timeline(options) {
-        const tl = gsap.timeline(options);
-        timelines.push(tl);
-        return tl;
+  const requestAnimationFrame = (fn) => {
+    frames.set(++nextFrame, fn);
+    return nextFrame;
+  };
+  const cancelAnimationFrame = (id) => frames.delete(id);
+  const loaded = { exports: {} };
+  // Run in this realm so Anime.js recognizes the plain state objects.
+  new Function(
+    "exports",
+    "require",
+    "module",
+    "document",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    controllerCode,
+  )(
+    loaded.exports,
+    () => ({}),
+    loaded,
+    document,
+    requestAnimationFrame,
+    cancelAnimationFrame,
+  );
+  const controller = loaded.exports.createMenuController(
+    {
+      createTimeline(options) {
+        const timeline = anime.createTimeline(options);
+        timelines.push(timeline);
+        return timeline;
       },
     },
-    root: { current: scope },
-    panel: { current: surface },
-    button: { current: trigger },
+    {
+      scope,
+      surface,
+      trigger,
+      reducedMotion: motion,
+      phase,
+      navigating,
+      latest,
+      setPresent(value) {
+        state.present = value;
+      },
+      setOpen(value) {
+        state.open = value;
+        surface.inert = !value;
+      },
+    },
+  );
+  controls.current = controller;
+  const navigateTo = vm.runInNewContext(compile(`(${navigate})`), {
     controls,
-    phase,
     navigating,
-    latest,
-    setPresent(value) {
-      state.present = value;
-    },
-    setOpen(value) {
-      state.open = value;
-      surface.inert = !value;
-    },
-    window: { matchMedia: () => motion },
-    document,
-    requestAnimationFrame(fn) {
-      frames.set(++nextFrame, fn);
-      return nextFrame;
-    },
-    cancelAnimationFrame(id) {
-      frames.delete(id);
-    },
     disabled: false,
     onNavigate(section) {
       calls.push(section);
       return navigationDone;
     },
-  };
-  const cleanup = vm.runInNewContext(
-    compile(`(${callback})(null, fn => fn)`),
-    context,
-  );
-  const navigateTo = vm.runInNewContext(compile(`(${navigate})`), context);
+  });
   const frame = () => {
     const queue = [...frames.values()];
     frames.clear();
     queue.forEach((fn) => fn());
   };
+  const seek = (progress) => {
+    const timeline = timelines.at(-1);
+    timeline.pause().seek(timeline.duration * progress, false);
+  };
   const finish = () => {
-    timelines.at(-1).progress(1);
+    seek(1);
     frame();
   };
   const event = (type, props = {}) => {
@@ -227,9 +257,12 @@ function fixture(reduced = false, initialOffset = 0, ready = true) {
     return e;
   };
   const dispose = () => {
-    cleanup?.();
-    timelines.forEach((tl) => tl.kill());
+    controller.dispose();
+    controls.current = null;
+    timelines.forEach((timeline) => timeline.cancel());
   };
+  const css = (element, property = "transform") =>
+    element.style.getPropertyValue(property);
   return {
     controls,
     phase,
@@ -255,60 +288,57 @@ function fixture(reduced = false, initialOffset = 0, ready = true) {
     navigateTo,
     resolveNavigation,
     frame,
+    seek,
     finish,
     event,
     dispose,
+    css,
   };
 }
 
 async function run() {
   {
-    const hidden = fixture(false, 520, false);
-    assert.equal(
-      hidden.controls.current,
-      null,
-      "loader-hidden menu is not measured or animated",
-    );
-    assert.equal(hidden.timelines.length, 0);
-    assert.equal(hidden.surface.x, 520);
-    hidden.dispose();
-  }
-  for (const width of [320, 520]) {
-    const f = fixture(false, width);
-    const position = (sheet) => sheet.x + (sheet.xPercent / 100) * width;
+    const f = fixture();
     for (const sheet of [f.surface, ...f.layers])
-      assert.equal(
-        position(sheet),
-        width,
-        "closed sheets are exactly one width offscreen",
-      );
+      assert.equal(f.css(sheet), "translateX(100%)", "closed sheets offscreen");
+    assert.equal(f.css(f.labels[0]), "translateY(140%) rotate(10deg)");
+    assert.equal(f.css(f.numbers[0], "opacity"), "0");
+    assert.equal(f.css(f.vertical), "rotate(90deg)");
     f.controls.current.open();
+    f.seek(0.5);
+    const midway = Number(/-?[\d.]+/.exec(f.css(f.surface))[0]);
+    assert.ok(midway > 0 && midway < 100, "sheets travel progressively");
     f.finish();
     for (const sheet of [f.surface, ...f.layers])
-      assert.equal(
-        position(sheet),
-        0,
-        "opened sheets have no residual CSS translation",
-      );
+      assert.equal(f.css(sheet), "translateX(0%)", "opened sheets in place");
+    assert.equal(f.css(f.labels[4]), "translateY(0%) rotate(0deg)");
+    assert.equal(f.css(f.numbers[4], "opacity"), "1");
+    assert.equal(f.css(f.backdrop, "opacity"), "1");
     const closed = f.controls.current.close(false);
     f.finish();
     await closed;
     for (const sheet of [f.surface, ...f.layers])
       assert.equal(
-        position(sheet),
-        width,
-        "closing preserves the same percentage-based path",
+        f.css(sheet),
+        "translateX(100%)",
+        "closing returns offscreen",
       );
+    assert.equal(
+      f.css(f.labels[0]),
+      "translateY(140%) rotate(10deg)",
+      "labels reset for the next opening",
+    );
     f.dispose();
+    assert.equal(f.css(f.surface), "", "dispose hands inline styles back");
   }
   {
     const f = fixture();
-    assert.equal(f.surface.xPercent, 100);
     f.controls.current.open();
     assert.equal(f.phase.current, "opening");
     assert.deepEqual(f.calls, [true]);
     const opening = f.timelines.at(-1);
-    opening.progress(0.2);
+    f.seek(0.2);
+    const interrupted = f.css(f.surface);
     const close = f.controls.current.close(false);
     assert.equal(
       f.controls.current.close(true),
@@ -322,14 +352,15 @@ async function run() {
       "Background remains blocked until exit completes",
     );
     assert.equal(
-      opening.parent,
-      null,
-      "Opening timeline killed when close interrupts",
+      opening._cancelled,
+      1,
+      "Opening timeline cancelled when close interrupts",
     );
+    assert.equal(f.css(f.surface), interrupted, "close starts where open was");
     f.finish();
     await close;
     assert.equal(f.phase.current, "closed");
-    assert.equal(f.surface.xPercent, 100);
+    assert.equal(f.css(f.surface), "translateX(100%)");
     assert.equal(f.state.present, false);
     assert.equal(
       f.document.activeElement,
@@ -340,10 +371,10 @@ async function run() {
     f.controls.current.open();
     f.finish();
     assert.equal(f.document.activeElement, f.links[0]);
-    assert.equal(f.surface.xPercent, 0);
-    assert.equal(f.roll.yPercent, -75);
-    assert.equal(f.horizontal.rotation, 45);
-    assert.equal(f.vertical.rotation, -45);
+    assert.equal(f.css(f.surface), "translateX(0%)");
+    assert.equal(f.css(f.roll), "translateY(-75%)");
+    assert.equal(f.css(f.horizontal), "rotate(45deg)");
+    assert.equal(f.css(f.vertical), "rotate(-45deg)");
     f.trigger.focus();
     assert.equal(
       f.event("keydown", { key: "Tab", shiftKey: true }).prevented,
@@ -368,7 +399,11 @@ async function run() {
       "Focus waits until exit finishes",
     );
     f.finish();
-    assert.equal(f.document.activeElement, f.trigger);
+    assert.equal(
+      f.document.activeElement,
+      f.trigger,
+      "Focus returns to toggle",
+    );
     f.latest.current.disabled = true;
     f.controls.current.open();
     assert.equal(f.phase.current, "closed");
@@ -384,7 +419,9 @@ async function run() {
   {
     const f = fixture(true);
     f.controls.current.open();
-    assert.equal(f.phase.current, "open");
+    assert.equal(f.phase.current, "open", "reduced motion opens instantly");
+    assert.equal(f.timelines.length, 0, "no timeline with reduced motion");
+    assert.equal(f.css(f.surface), "translateX(0%)");
     f.frame();
     assert.equal(f.document.activeElement, f.links[0]);
     await f.controls.current.close(true);
@@ -398,7 +435,7 @@ async function run() {
     f.controls.current.open();
     f.motion.matches = true;
     f.motion.listeners.get("change")();
-    assert.equal(f.phase.current, "open");
+    assert.equal(f.phase.current, "open", "preference change jumps to end");
     f.frame();
     f.motion.matches = false;
     let prevented = false;
@@ -436,15 +473,11 @@ async function run() {
     await close;
     assert.equal(f.frames.size, 0);
   }
-  gsap.globalTimeline.clear();
-  gsap.ticker.sleep();
   console.log(
     "PASS menu lifecycle: interruption, reopening, reduced motion, focus trap, backdrop scroll, concurrent navigation, cleanup",
   );
 }
 run().catch((error) => {
   console.error(error);
-  gsap.globalTimeline.clear();
-  gsap.ticker.sleep();
   process.exitCode = 1;
 });
