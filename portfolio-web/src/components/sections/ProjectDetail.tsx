@@ -14,7 +14,7 @@ import { loadMotion, loadedMotion, type MotionKit } from "@/lib/motion";
 import type { SceneClock } from "@/lib/scene-clock";
 import {
   createStyleWriter,
-  DETAIL_DURATION,
+  DETAIL_PLAYBACK,
   measureDetailLayout,
   renderProjectDetail,
 } from "./project-detail-motion";
@@ -173,7 +173,7 @@ export function ProjectDetail({
       if (kit)
         clock = kit
           .createSceneClock({
-            duration: DETAIL_DURATION,
+            duration: DETAIL_PLAYBACK,
             onUpdate: render,
             onComplete: () => {
               if (!callbacks.current.open) return;

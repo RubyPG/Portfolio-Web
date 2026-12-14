@@ -101,7 +101,7 @@ Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La 
 
 ## Siguiente paso
 
-Revisar en el navegador real la sensación del menú y de la ficha tras la migración a anime.js. En Chromium la ficha de GSAP completaba la expansión en unos 0,6 s pese a estar configurada a 0,8 s; la nueva respeta los 0,8 s. Si se prefiere el ritmo anterior, se ajusta `DETAIL_DURATION`. Decidir si se publica una versión WebP con pérdida del retrato (unos 124 KB) para bajar más el LCP móvil, y si se retiran el PNG y las fuentes `.ttf`/`.otf` sin uso de `public/`.
+Revisar en el móvil real la sensación del menú y de la ficha tras la migración a anime.js. La ficha conserva el ritmo que tenía en el navegador con GSAP (0,6 s). El retrato sigue en WebP sin pérdida; una versión con pérdida (~124 KB) bajaría el LCP móvil, pero cambia la imagen y queda descartada por ahora.
 
 Comprobar la nueva escala de lectura en el Oppo físico de Rubén y la sensación del gesto, incluido el revelado táctil del retrato. La emulación no reproduce sus ajustes personales de pantalla y tamaño de texto.
 
