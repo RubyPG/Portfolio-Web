@@ -8,6 +8,25 @@
 - El menú suspende la interacción con la escena. Tiene cierre por Escape, control de foco y alternativa inmediata con movimiento reducido. Navegar desde una ficha abierta limpia la ficha y su selección para recuperar el mapa de proyectos.
 - Subir el nuevo portfolio a `RubyPG/Portfolio-Web`, directamente sobre `main`, conservando el historial anterior. Se versionan `portfolio-web/`, `portfolio-vault/` y las normas/documentación de raíz. `_archive/`, `_temp/`, dependencias, compilados y secretos quedan excluidos.
 
+## Tirón de Mi stack → Sobre mí · 24 de diciembre de 2026
+
+Rubén nota un tirón en este paso. Repaso de todas las transiciones, el menú y la ficha.
+
+- **Causa reproducida:** la capa personal es transparente durante los primeros 300 ms, pero el radar ya dibujaba a cada fotograma. Sin presentarse, esos dibujos se acumulaban en la cola de la GPU y el hilo principal se bloqueaba al hacerse visible la capa. Ocurría en cada visita.
+- **Segunda causa posible, solo en la primera visita:** los cinco programas WebGL del radar se compilaban de forma síncrona al empezar el movimiento. En Windows esa compilación puede ser más lenta que en el entorno de prueba; no se ha medido allí.
+- **Cambio:** el radar solo dibuja con la capa por encima de opacidad 0. Sus shaders se compilan sin bloquear (`KHR_parallel_shader_compile`) y se pinta un fotograma oculto con Mi stack en reposo. El terreno deja de dibujar cuando el suelo Sangria ya lo tapa. Duraciones, curvas y diseño no cambian.
+
+| Mi stack → Sobre mí, 1440 × 900 | Antes | Después |
+| --- | --- | --- |
+| Mayor salto entre fotogramas | 1.142–1.208 ms | 78–85 ms |
+| Fotogramas en la transición | 29 | 45–46 |
+| Fotogramas del radar dibujados sin verse | 20 de 29 | 0 de 24 |
+| Programas compilados durante la transición | 5 | 0 |
+
+Chromium headless con WebGL por software (SwiftShader), build de producción. Sirve para comparar, no representa los FPS de un equipo con GPU. En este entorno por software cada fotograma del radar cuesta unos 70 ms.
+
+Con los dibujos WebGL anulados y la CPU frenada ×4, las escenas, el menú y la ficha se mantienen en 17–20 ms de mediana: DOM y JavaScript no son el límite. Hero → Proyectos conserva un salto de unos 300 ms la primera vez en este entorno; dibujar el terreno por adelantado no lo redujo de forma apreciable y se descartó.
+
 ## anime.js única y carga diferida · 14 de diciembre de 2026
 
 Medición sobre `next build` de producción: suma de los scripts referenciados por `index.html`, gzip -9 calculado localmente.

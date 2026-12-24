@@ -49,8 +49,32 @@ function setup(t, { active = true, speed = 0.35, reduced = false } = {}) {
   let created = 0;
   const motion = Object.assign(new Target(), { matches: reduced });
   const coarse = Object.assign(new Target(), { matches: false });
+  const timers = new Map();
+  const gpu = { submitted: 0, deleted: 0, compiling: true, statusReads: 0 };
+  const gl = new Proxy(
+    {
+      isContextLost: () => false,
+      LINK_STATUS: "link",
+      getExtension: () => ({ COMPLETION_STATUS_KHR: "done" }),
+      createProgram: () => ({ id: ++gpu.submitted }),
+      deleteProgram: () => gpu.deleted++,
+      getProgramParameter(_program, flag) {
+        if (flag === "done") return !gpu.compiling;
+        gpu.statusReads++;
+        return true;
+      },
+    },
+    { get: (object, key) => object[key] ?? (() => ({})) },
+  );
   const win = Object.assign(new Target(), {
     devicePixelRatio: 2,
+    setTimeout(callback) {
+      timers.set(++token, callback);
+      return token;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
     matchMedia: (query) => (query.includes("reduced") ? motion : coarse),
   });
   const doc = Object.assign(new Target(), { hidden: false });
@@ -77,7 +101,7 @@ function setup(t, { active = true, speed = 0.35, reduced = false } = {}) {
   const canvas = Object.assign(new Target(), {
     width: 1,
     height: 1,
-    getContext: () => ({ isContextLost: () => false }),
+    getContext: () => gl,
   });
   const visibility = { exports: {} };
   const sandbox = {
@@ -213,6 +237,13 @@ function setup(t, { active = true, speed = 0.35, reduced = false } = {}) {
     draws,
     callbacks,
     flush,
+    timers,
+    gpu,
+    runTimers() {
+      const pending = [...timers.values()];
+      timers.clear();
+      pending.forEach((callback) => callback());
+    },
     window: win,
     document: doc,
     motion,
@@ -328,4 +359,46 @@ test("radar cleanup cancels invalidation and makes subsequent calls inert", (t) 
   assert.equal(f.frames.size, 0);
   assert.equal(f.draws.length, draws);
   assert.equal(f.callbacks.length, draws);
+});
+
+test("warming compiles without blocking and draws one hidden frame before activation", (t) => {
+  const f = setup(t, { active: false });
+  f.controller.warm();
+  f.controller.warm();
+  assert.equal(f.gpu.submitted, 5, "programs are submitted only once");
+  f.runTimers();
+  assert.equal(f.created, 0, "it waits for the driver");
+  assert.equal(f.gpu.statusReads, 0, "no blocking status is read meanwhile");
+  f.gpu.compiling = false;
+  f.runTimers();
+  assert.equal(f.created, 1);
+  assert.equal(f.draws.length, 1);
+  assert.equal(f.frames.size, 0, "an inactive radar starts no loop");
+  assert.equal(f.timers.size, 0);
+  f.controller.update({ active: true });
+  f.flush();
+  assert.equal(f.created, 1, "activation reuses the warm renderer");
+  f.controller.warm();
+  assert.equal(f.timers.size, 0);
+});
+
+test("activation overtakes warming, and unmounting releases pending programs", (t) => {
+  const fast = setup(t, { active: false });
+  fast.controller.warm();
+  fast.controller.update({ active: true });
+  fast.flush();
+  assert.equal(fast.created, 1);
+  const draws = fast.draws.length;
+  fast.gpu.compiling = false;
+  fast.runTimers();
+  assert.equal(fast.created, 1);
+  assert.equal(fast.draws.length, draws);
+
+  const gone = setup(t, { active: false });
+  gone.controller.warm();
+  gone.controller.destroy();
+  assert.equal(gone.timers.size, 0);
+  assert.equal(gone.gpu.deleted, 5);
+  gone.controller.warm();
+  assert.equal(gone.gpu.submitted, 5);
 });

@@ -493,3 +493,22 @@ test("changing About frames read no inline styles and stop promoting hidden icon
     assert.equal(element.style.getPropertyValue("will-change"), "auto");
   }
 });
+
+test("GPU layers learn exactly when they are fully covered or still transparent", (t) => {
+  const f = fixture();
+  const effect = f.create();
+  t.after(() => effect.destroy());
+  for (let step = 0; step <= 100; step++) {
+    effect.render(step / 100, 0);
+    const ink = Number(f.world.style.getPropertyValue("opacity"));
+    assert.equal(effect.isBackgroundCovered(), ink >= 1, `ink at ${step}`);
+  }
+  let hidden = 0;
+  for (let step = 0; step <= 100; step++) {
+    effect.render(1, step / 100);
+    const opacity = Number(f.personalLayer.style.getPropertyValue("opacity"));
+    assert.equal(effect.isPersonalExposed(), opacity > 0, `radar at ${step}`);
+    if (opacity === 0) hidden++;
+  }
+  assert.ok(hidden > 10, "the scene opens with a transparent personal layer");
+});

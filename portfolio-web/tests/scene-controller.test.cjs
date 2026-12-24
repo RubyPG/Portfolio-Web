@@ -267,6 +267,9 @@ function fixture(hash = "") {
     radar: {
       current: {
         prepare() {},
+        warm() {
+          radarState.warmed = (radarState.warmed ?? 0) + 1;
+        },
         setView(value) {
           radarWrites++;
           Object.assign(radarState.view, value);
@@ -388,6 +391,8 @@ function fixture(hash = "") {
             scale: 1.3,
           };
         },
+        isPersonalExposed: () => environmentState.about > 1 / 6,
+        isBackgroundCovered: () => environmentState.stack >= 0.76,
         destroy() {
           environmentState.destroyed++;
         },
@@ -941,3 +946,28 @@ for (const time of [80, 400])
     assert.equal(f.menuNavigate.current, null);
     assert.equal(f.menuRuns.at(-1).cancelled, true);
   });
+
+test("the radar warms up at rest and only runs once its layer is exposed", (t) => {
+  const f = setup(t);
+  f.options.onStep(1);
+  f.complete("hero", 1);
+  f.options.onStep(1);
+  f.complete("stack", 0.5);
+  assert.equal(f.radarState.warmed, undefined, "not during a transition");
+  assert.equal(f.waveState.active, true);
+  f.complete("stack", 0.8);
+  assert.equal(f.waveState.active, false, "the covered terrain stops drawing");
+  f.complete("stack", 1);
+  assert.equal(f.radarState.warmed, 1);
+  f.options.onStep(1);
+  f.complete("about", 0.1);
+  assert.equal(f.radarState.active, false);
+  f.complete("about", 0.3);
+  assert.equal(f.radarState.active, true);
+  f.complete("about", 1);
+  f.options.onStep(-1);
+  f.complete("about", 0.1);
+  assert.equal(f.radarState.active, false);
+  f.complete("about", 0);
+  assert.equal(f.radarState.warmed, 1);
+});

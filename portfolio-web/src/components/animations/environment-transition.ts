@@ -337,6 +337,10 @@ export function createEnvironmentTransition({
     render,
     measure,
     getRadarView,
+    /** At zero opacity the radar must not queue GPU work nobody can see. */
+    isPersonalExposed: () => scene.personal > 0,
+    /** The settled ink floor is opaque and hides the project terrain. */
+    isBackgroundCovered: () => scene.ink >= 1,
     destroy() {
       if (disposed) return;
       disposed = true;

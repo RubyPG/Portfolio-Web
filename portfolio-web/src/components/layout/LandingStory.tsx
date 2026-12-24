@@ -137,6 +137,7 @@ export function LandingStory({
       let renderedBusy: boolean | undefined;
       let renderedSection: SceneStage | undefined;
       let radarPrepared = false;
+      let radarWarmed = false;
       let renderedHero = NaN;
       let renderedOrbit = NaN;
       let renderedApproach = NaN;
@@ -237,6 +238,8 @@ export function LandingStory({
         const progress = timeline.progress();
         const stackProgress = stackAnimation.progress();
         const aboutProgress = aboutAnimation.progress();
+        // First, so the WebGL layers below know what this frame exposes.
+        environment.render(stackProgress, aboutProgress);
         const orbitProgress = eases.inOutCubic(contactAnimation.progress());
         if (renderedHero !== progress) {
           const exit = eases.inOutSine(Math.min(1, progress / 0.62));
@@ -256,6 +259,10 @@ export function LandingStory({
           radar.current?.prepare();
           radarPrepared = true;
         }
+        if (!radarWarmed && !busy && settled === 2) {
+          radarWarmed = true;
+          radar.current?.warm();
+        }
         if (renderedBusy !== busy) {
           setSceneBusy(busy);
           renderedBusy = busy;
@@ -269,7 +276,8 @@ export function LandingStory({
         const personalVisible = aboutProgress > 0;
         const aboutVisible = personalVisible && orbitProgress < 1;
         const contactVisible = personalVisible && orbitProgress > 0;
-        const backgroundVisible = stackProgress < 1;
+        const backgroundVisible =
+          stackProgress < 1 && !environment.isBackgroundCovered();
         setVisibility(
           backgroundLayer,
           backgroundVisible ? "visible" : "hidden",
@@ -288,7 +296,9 @@ export function LandingStory({
         setVisibility(personalLayer, personalVisible ? "visible" : "hidden");
         setAttribute(personalLayer, "aria-hidden", String(!personalVisible));
         setAttribute(radarSurface, "aria-hidden", String(!personalVisible));
-        radar.current?.setActive(personalVisible);
+        radar.current?.setActive(
+          personalVisible && environment.isPersonalExposed(),
+        );
         radar.current?.setTechnologyProgress?.(aboutProgress);
         showcase.current?.setActive(projectsVisible);
         setVisibility(projectLayer, projectsVisible ? "visible" : "hidden");
@@ -322,7 +332,6 @@ export function LandingStory({
         setEnabled(
           !busy && !menuOpen.current && settled === 1 && projectsReady.current,
         );
-        environment.render(stackProgress, aboutProgress);
         if (
           renderedApproach !== aboutProgress ||
           renderedRadarOrbit !== orbitProgress
@@ -492,7 +501,10 @@ export function LandingStory({
         input.resetGesture();
         setEnabled(!open && !busy && settled === 1 && projectsReady.current);
         waves.current?.setActive(
-          !open && !detailIsOpen.current && stackAnimation.progress() < 1,
+          !open &&
+            !detailIsOpen.current &&
+            stackAnimation.progress() < 1 &&
+            !environment.isBackgroundCovered(),
         );
         if (!open && queuedMenuFocus && !busy) {
           queuedMenuFocus.focus({ preventScroll: true });

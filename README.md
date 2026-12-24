@@ -34,7 +34,11 @@ Después, abrir un chat dentro del proyecto para crear o editar la web. Las norm
 
 Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md). Si el cliente no carga los archivos automáticamente, pedirle que lea `AGENTS.md` y `README.md`. No asumir que Claude Desktop/Cowork y Claude Code procesan los archivos del mismo modo.
 
-## Estado actual · 14 de diciembre de 2026
+## Estado actual · 24 de diciembre de 2026
+
+- **Tirón de Mi stack → Sobre mí:** el radar ya no dibuja mientras su capa es transparente y prepara sus shaders con Mi stack en reposo. En la prueba local, el mayor salto baja de unos 1.200 ms a unos 80 ms. Falta confirmarlo en el equipo de Rubén. Detalle en [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md#tirón-de-mi-stack--sobre-mí--24-de-diciembre-de-2026).
+
+## Estado anterior · 14 de diciembre de 2026
 
 - **Una sola librería de animación:** anime.js. El menú y la ficha de proyecto se han migrado desde GSAP con los mismos tiempos y curvas; `gsap` y `@gsap/react` están desinstalados. Todo el código de animación entra por [`src/lib/motion.ts`](portfolio-web/src/lib/motion.ts) con import dinámico y el cargador lo precarga. Decisión en [ADR 0001](portfolio-vault/decisiones/0001-anime-js-unica-libreria-de-animacion.md).
 - **Rendimiento medido en la build de producción:** JS inicial de 908 KB a 801 KB (gzip 287 → 246 KB). Retrato en WebP sin pérdida (1,20 → 0,82 MB, píxeles visibles idénticos) con prioridad alta. Lighthouse móvil simulado: LCP 8,4 → 6,6 s; escritorio: LCP 1,5 → 1,2 s, CLS 0. Detalle en [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md#animejs-única-y-carga-diferida--14-de-diciembre-de-2026).
@@ -100,6 +104,8 @@ Zona personal: [About.tsx](portfolio-web/src/components/sections/About.tsx), [Co
 Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La auditoría completa señala cinco avisos de alta severidad en la cadena de desarrollo de ESLint (`braces` → `micromatch` → `fast-glob`); no se ha aplicado la degradación de Next ESLint propuesta por npm. Revisar cuando exista una actualización compatible.
 
 ## Siguiente paso
+
+Confirmar en el equipo de Rubén que Mi stack → Sobre mí va fluido, en la primera visita y en las siguientes.
 
 Revisar en el móvil real la sensación del menú y de la ficha tras la migración a anime.js. La ficha conserva el ritmo que tenía en el navegador con GSAP (0,6 s). El retrato sigue en WebP sin pérdida; una versión con pérdida (~124 KB) bajaría el LCP móvil, pero cambia la imagen y queda descartada por ahora.
 

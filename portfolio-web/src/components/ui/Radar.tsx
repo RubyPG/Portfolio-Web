@@ -39,6 +39,8 @@ const technologyEchoes = allTechnologies.flatMap((technology, index) =>
 export interface RadarHandle {
   /** Load the engine before entering the section, without activating its GPU. */
   prepare(): void;
+  /** Compile its shaders while the page rests, before the scene needs them. */
+  warm(): void;
   /** Camera values are in degrees and normalized container coordinates. */
   setView(view: Partial<RadarView>): void;
   setActive(active: boolean): void;
@@ -96,6 +98,7 @@ export function Radar({
     opacity,
   });
   const prepared = useRef(false);
+  const warmed = useRef(false);
   const load = useRef<() => void>(() => {});
 
   useImperativeHandle(
@@ -104,6 +107,11 @@ export function Radar({
       prepare() {
         prepared.current = true;
         load.current();
+      },
+      warm() {
+        warmed.current = prepared.current = true;
+        load.current();
+        controller.current?.warm();
       },
       setView(view) {
         if (
@@ -212,6 +220,7 @@ export function Radar({
             options.current,
             (frame) => paintTechnologies.current(frame),
           );
+          if (warmed.current) controller.current.warm();
         })
         .catch(() => {
           // The decorative fallback is the page's existing background.
