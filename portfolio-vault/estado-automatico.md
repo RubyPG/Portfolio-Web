@@ -2,10 +2,11 @@
 
 > Generado en cada push a `main` por GitHub Actions (pieza común de RubyPG/Dev, `tools/ai/conocimiento`). No editar a mano: el relevo con contexto y las decisiones se escriben en la documentación del proyecto.
 
-Generado a partir del commit abdd934 · 2026-12-14 · chore(web): ritmo de ficha como con GSAP y retira recursos sin uso
+Generado a partir del commit 0dac604 · 2026-12-24 · perf(radar): elimina el tirón de Mi stack a Sobre mí
 
 ## Últimos cambios en main
 
+- `0dac604` 2026-12-24 · perf(radar): elimina el tirón de Mi stack a Sobre mí
 - `abdd934` 2026-12-14 · chore(web): ritmo de ficha como con GSAP y retira recursos sin uso
 - `3ddc04c` 2026-12-14 · refactor(animacion): anime.js como única librería y carga diferida
 - `0759ef8` 2026-12-11 · fix(conocimiento): no contar .github como codigo del proyecto
@@ -20,7 +21,6 @@ Generado a partir del commit abdd934 · 2026-12-14 · chore(web): ritmo de ficha
 - `be34d5d` 2026-10-31 · docs(deploy): confirm project atlas on Pages [skip ci]
 - `f9955fa` 2026-10-31 · feat(portfolio): add project atlas and refine scene motion
 - `f4edb57` 2026-10-23 · docs(deploy): confirm contact form on Pages [skip ci]
-- `4afa68f` 2026-10-23 · feat(contact): connect Formspree and prevent portfolio indexing
 
 ## `portfolio-web/`
 
@@ -37,12 +37,12 @@ Generado a partir del commit abdd934 · 2026-12-14 · chore(web): ritmo de ficha
 
 ### Mapa del código
 
-- 829 nodos, 1491 relaciones y 41 comunidades (commit `abdd934`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
+- 842 nodos, 1517 relaciones y 48 comunidades (commit `0dac604`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
 - Nodos más conectados:
   1. `createPatternWaves()` - 30 edges
-  2. `createDitherVeil()` - 21 edges
-  3. `createRenderer()` - 20 edges
-  4. `createMenuController()` - 19 edges
-  5. `createTechText()` - 19 edges
+  2. `createRadar()` - 24 edges
+  3. `createDitherVeil()` - 21 edges
+  4. `createRenderer()` - 20 edges
+  5. `createMenuController()` - 19 edges
 
 Consultas del grafo: `node .github/conocimiento/conocimiento.mjs consulta [carpeta] -- affected|importers|explain "<archivo>"`.
