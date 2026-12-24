@@ -54,24 +54,21 @@ const seeded = (seed: number) => {
   };
 };
 
-const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
+/** Submitted to the driver; asking for its status before it ends would block. */
+type PendingProgram = {
+  program: WebGLProgram;
+  vertex: WebGLShader;
+  fragment: WebGLShader;
 };
 
-const link = (
+const submit = (
   gl: WebGL2RenderingContext,
   vertexSource: string,
   fragmentSource: string,
   attributes: string[],
-): Program | null => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+): PendingProgram | null => {
+  const vertex = gl.createShader(gl.VERTEX_SHADER);
+  const fragment = gl.createShader(gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
   if (!vertex || !fragment || !program) {
     if (vertex) gl.deleteShader(vertex);
@@ -79,12 +76,26 @@ const link = (
     if (program) gl.deleteProgram(program);
     return null;
   }
+  gl.shaderSource(vertex, vertexSource);
+  gl.shaderSource(fragment, fragmentSource);
+  gl.compileShader(vertex);
+  gl.compileShader(fragment);
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   attributes.forEach((name, index) =>
     gl.bindAttribLocation(program, index, name),
   );
   gl.linkProgram(program);
+  return { program, vertex, fragment };
+};
+
+/** A failed compilation also fails the link, so one status covers both. */
+const link = (
+  gl: WebGL2RenderingContext,
+  pending: PendingProgram | null,
+): Program | null => {
+  if (!pending) return null;
+  const { program, vertex, fragment } = pending;
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -99,6 +110,20 @@ const link = (
   }
   return { program, uniforms };
 };
+
+type PendingPrograms = Record<string, PendingProgram | null>;
+
+const submitPrograms = (gl: WebGL2RenderingContext): PendingPrograms => ({
+  scene: submit(gl, QUAD_VERTEX, SCENE, ["aPosition"]),
+  sprite: submit(gl, SPRITE_VERTEX, SPRITE_FRAGMENT, [
+    "aCorner",
+    "aSprite",
+    "aStyle",
+  ]),
+  down: submit(gl, QUAD_VERTEX, DOWN, ["aPosition"]),
+  up: submit(gl, QUAD_VERTEX, UP, ["aPosition"]),
+  composite: submit(gl, QUAD_VERTEX, COMPOSITE, ["aPosition"]),
+});
 
 const spawnTarget = (rng: () => number, inward: boolean) => {
   const angle = rng() * TAU;
@@ -132,6 +157,8 @@ export interface RadarController {
   update(options: Partial<RadarOptions>): void;
   /** Coalesce decorative DOM changes with the next camera/sweep frame. */
   invalidate(): void;
+  /** Compile and draw one hidden frame while idle, so the first use is smooth. */
+  warm(): void;
   destroy(): void;
 }
 
@@ -184,20 +211,13 @@ function createRenderer(
   canvas: HTMLCanvasElement,
   getSettings: () => Settings,
   onFrame?: (frame: RadarFrame) => void,
+  pending: PendingPrograms = submitPrograms(gl),
 ) {
   const floatTargets = !!gl.getExtension("EXT_color_buffer_float");
   const range = floatTargets ? 1 : 0.25;
-  const programs = {
-    scene: link(gl, QUAD_VERTEX, SCENE, ["aPosition"]),
-    sprite: link(gl, SPRITE_VERTEX, SPRITE_FRAGMENT, [
-      "aCorner",
-      "aSprite",
-      "aStyle",
-    ]),
-    down: link(gl, QUAD_VERTEX, DOWN, ["aPosition"]),
-    up: link(gl, QUAD_VERTEX, UP, ["aPosition"]),
-    composite: link(gl, QUAD_VERTEX, COMPOSITE, ["aPosition"]),
-  } as Record<string, Program>;
+  const programs = Object.fromEntries(
+    Object.entries(pending).map(([name, entry]) => [name, link(gl, entry)]),
+  ) as Record<string, Program>;
   if (Object.values(programs).some((entry) => !entry)) {
     for (const entry of Object.values(programs))
       if (entry) gl.deleteProgram(entry.program);
@@ -706,6 +726,8 @@ export function createRadar(
   let height = 1;
   let ratio = 1;
   let hasArea = false;
+  let pending: PendingPrograms | null = null;
+  let warmTimer = 0;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarsePointer = window.matchMedia("(pointer: coarse)");
   // Decorative wrappers may themselves be aria-hidden; only scene layers use
@@ -732,13 +754,27 @@ export function createRadar(
   const fail = () => {
     pause();
     failed = true;
+    stopWarming();
     renderer?.destroy();
     renderer = null;
     delete container.dataset.radarReady;
   };
 
-  const ensureRenderer = () => {
-    if (renderer) return true;
+  /** Drop programs that never reached a renderer. */
+  function stopWarming() {
+    window.clearTimeout(warmTimer);
+    warmTimer = 0;
+    if (gl)
+      for (const entry of Object.values(pending ?? {}))
+        if (entry) {
+          gl.deleteShader(entry.vertex);
+          gl.deleteShader(entry.fragment);
+          gl.deleteProgram(entry.program);
+        }
+    pending = null;
+  }
+
+  const acquire = () => {
     gl ??= canvas.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
@@ -747,10 +783,38 @@ export function createRadar(
       stencil: false,
       powerPreference: "low-power",
     });
-    if (!gl || gl.isContextLost()) return false;
-    renderer = createRenderer(gl, canvas, () => settings, onFrame);
+    return gl && !gl.isContextLost() ? gl : null;
+  };
+
+  const ensureRenderer = () => {
+    if (renderer) return true;
+    const context = acquire();
+    if (!context) return false;
+    const programs = pending ?? undefined;
+    pending = null;
+    renderer = createRenderer(
+      context,
+      canvas,
+      () => settings,
+      onFrame,
+      programs,
+    );
     if (!renderer) return false;
     needsResize = true;
+    return true;
+  };
+
+  const paint = (dt: number) => {
+    if (!ensureRenderer()) {
+      fail();
+      return false;
+    }
+    if (needsResize) {
+      renderer!.resize(width, height, ratio);
+      needsResize = false;
+    }
+    renderer!.draw(dt);
+    if (!("radarReady" in container.dataset)) container.dataset.radarReady = "";
     return true;
   };
 
@@ -765,17 +829,7 @@ export function createRadar(
     // The background runs at 30 fps; camera updates can still render every frame.
     if (dirty || elapsed >= 1000 / 30 - 0.5) {
       try {
-        if (!ensureRenderer()) {
-          fail();
-          return;
-        }
-        if (needsResize) {
-          renderer!.resize(width, height, ratio);
-          needsResize = false;
-        }
-        renderer!.draw(moving ? Math.min(0.05, elapsed / 1000) : 0);
-        if (!("radarReady" in container.dataset))
-          container.dataset.radarReady = "";
+        if (!paint(moving ? Math.min(0.05, elapsed / 1000) : 0)) return;
         dirty = false;
         last = now;
       } catch {
@@ -835,6 +889,7 @@ export function createRadar(
     event.preventDefault();
     lost = true;
     pause();
+    stopWarming();
     renderer?.destroy();
     renderer = null;
     delete container.dataset.radarReady;
@@ -871,7 +926,47 @@ export function createRadar(
   resize();
   availability();
 
+  const canWarm = () =>
+    alive && !lost && !failed && !renderer && hasArea && !document.hidden;
+
+  const finishWarming = () => {
+    warmTimer = 0;
+    // The scene may have opened meanwhile and taken the programs already.
+    if (!pending || !gl) return;
+    if (!canWarm()) {
+      stopWarming();
+      return;
+    }
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const compiling =
+      parallel &&
+      Object.values(pending).some(
+        (entry) =>
+          entry &&
+          !gl!.getProgramParameter(
+            entry.program,
+            parallel.COMPLETION_STATUS_KHR,
+          ),
+      );
+    if (compiling) {
+      warmTimer = window.setTimeout(finishWarming, 50);
+      return;
+    }
+    try {
+      paint(0);
+    } catch {
+      fail();
+    }
+  };
+
   return {
+    warm() {
+      if (pending || !canWarm()) return;
+      const context = acquire();
+      if (!context) return;
+      pending = submitPrograms(context);
+      warmTimer = window.setTimeout(finishWarming, 50);
+    },
     invalidate() {
       if (!alive) return;
       dirty = true;
@@ -896,6 +991,7 @@ export function createRadar(
     destroy() {
       alive = false;
       pause();
+      stopWarming();
       resizeObserver.disconnect();
       intersection.disconnect();
       exposure.destroy();
