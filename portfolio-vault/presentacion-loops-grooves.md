@@ -62,4 +62,4 @@ La conversación con Claude está resumida, y así se dice en la propia pantalla
 | Fotogramas tarde en el recorrido | 0-0,2 % | 0,2-0,5 % |
 | Peor fotograma | 33 ms | 100 ms, al montar la portada |
 
-Son medidas de laboratorio. **Sin probar:** un móvil real, Safari y Firefox.
+Son medidas de laboratorio, tomadas antes de los últimos retoques de textos y foco. **Sin probar:** un móvil real, Safari y Firefox.
