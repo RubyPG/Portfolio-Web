@@ -226,6 +226,24 @@ test("terrain renders only while its scene is active; batches pointer geometry a
   c.destroy();
 });
 
+test("a scene covered before its first frame, or resized while paused, keeps its picture", () => {
+  const h = setup();
+  const c = h.create();
+  c.setActive(true);
+  c.setActive(false);
+  assert.equal(h.terrainFrames, 1, "one frame stays behind the cover");
+  assert.equal(h.frames.size, 0);
+  c.setActive(true);
+  h.frame();
+  c.setActive(false);
+  assert.equal(h.terrainFrames, 2, "a drawn scene pauses without another one");
+  h.container.clientWidth = 844;
+  h.observers[0].callback();
+  assert.equal(h.terrainFrames, 3, "a new size empties the canvas");
+  assert.equal(h.frames.size, 0, "and the scene is still paused");
+  c.destroy();
+});
+
 test("terrain pauses at Hero, offscreen, and in a hidden document, and cleans all listeners", () => {
   const h = setup();
   const c = h.create(1, true);

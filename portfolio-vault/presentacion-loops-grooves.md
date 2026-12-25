@@ -1,6 +1,6 @@
 # Presentación de Loops n’ Grooves
 
-Hecha el 25 de diciembre de 2026. Se abre desde el mapa de proyectos con «Ver proyecto». Objetivo de Rubén: que le contraten, enseñando el proyecto y cómo trabaja con Claude. Por qué vive dentro de la ficha: [ADR 0002](decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
+Hecha el 25 de diciembre de 2026. Se abre desde el mapa de proyectos con «Ver proyecto» o con su [enlace directo](#enlace-directo). Objetivo de Rubén: que le contraten, enseñando el proyecto y cómo trabaja con Claude. Por qué vive dentro de la ficha: [ADR 0002](decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
 
 ## La idea
 
@@ -16,6 +16,17 @@ La tienda vende música, así que el proyecto se cuenta como un disco. Los 176 c
 | Mis decisiones | Tres decisiones, el mismo día un año antes y los créditos, con «Hablemos». | `Decisions`, `YearBefore`, `Credits` |
 
 El recorrido automático (`use-presentation.ts` y `tour.ts`) se detiene en cada bloque con `data-tour`: su valor es el tiempo de lectura en milisegundos. Cualquier gesto lo para.
+
+## Enlace directo
+
+<https://rubypg.github.io/Portfolio-Web/loops-grooves/>
+
+- Abre la presentación sin pasar por la portada ni por el mapa. «Volver a proyectos» lleva al mapa, y desde ahí se sigue viendo el portfolio.
+- Hay que copiarlo tal cual. GitHub Pages distingue mayúsculas: en minúsculas da un error 404.
+- Al compartirlo enseña título, descripción e imagen. Los textos están en `share`, dentro de [`projects.ts`](../portfolio-web/src/data/projects.ts).
+- La imagen es `caso/compartir.jpg`, de 1200 × 630 px: el logo, el titular, dos capturas y la onda de los 176 commits. Es una imagen fija; si cambia uno de esos datos, hay que rehacerla.
+
+Por qué es una dirección del mismo portfolio: [ADR 0003](decisiones/0003-cada-proyecto-tiene-su-direccion.md).
 
 ## De dónde sale cada dato
 
@@ -54,6 +65,8 @@ La conversación con Claude está resumida, y así se dice en la propia pantalla
 - **Recorrido:** se para con la rueda, el dedo, Espacio, las teclas de desplazamiento o el menú, y sigue por el mismo bloque al girar el móvil.
 - **Estabilidad:** ningún bloque cambia de altura al usarlo, salvo el panel de normas por debajo de 900 px.
 - **Sonido:** solo suena al pulsar, no satura y se corta al cerrar o al salir de su parte.
+- **Enlace directo:** llegada, cierre y paso a la portada en los nueve tamaños, y con movimiento reducido en ordenador y móvil. Atrás, adelante, recarga, Escape, varios clics seguidos en «Volver a proyectos», y contacto y menú desde la ficha. Si la presentación o anime.js tardan 8 s o no llegan, siempre hay contenido y se puede volver.
+- **Espera con el enlace directo:** 1,2 s en ordenador, sin límite de red, de los que 1 s es la pantalla de carga. En un móvil simulado, con 4G lento y un procesador 4 veces más lento, 3,8 s; la portada tarda 7,3 s.
 - **Fluidez**, sobre la compilación de producción:
 
 | | Ordenador | Móvil simulado, procesador 4 veces más lento |

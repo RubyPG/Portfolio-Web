@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteTitle, siteUrl } from "@/config/site";
 import { assetPath } from "@/lib/asset-path";
 import "./globals.css";
 
@@ -34,7 +35,8 @@ const fontFaces = `
 `;
 
 export const metadata: Metadata = {
-  title: "RubenPG — Full Stack Developer",
+  metadataBase: new URL(siteUrl),
+  title: siteTitle,
   description: "Portfolio personal de RubenPG, Full Stack Developer.",
   robots: { index: false, follow: true },
   icons: {

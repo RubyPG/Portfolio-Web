@@ -6,14 +6,14 @@ const test = require("node:test");
 const ts = require("typescript");
 
 const folder = "src/components/case-studies/loops-grooves";
-function load(name, dependencies = {}) {
+function load(name, dependencies = {}, from = folder) {
   const loaded = { exports: {} };
   new Function(
     "exports",
     "require",
     "module",
     ts.transpileModule(
-      fs.readFileSync(path.join(__dirname, "..", folder, `${name}.ts`), "utf8"),
+      fs.readFileSync(path.join(__dirname, "..", from, `${name}.ts`), "utf8"),
       {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
@@ -61,6 +61,35 @@ test("The history holds the 176 commits in order, each one in a known track", ()
       step = commitStep(commit, day);
     }
   assert.ok(step < totalSteps);
+});
+
+test("The shared link tells the same figures and shows its real picture", () => {
+  const { projects, projectTitle } = load(
+    "projects",
+    {
+      "@/lib/asset-path": { assetPath: (value) => value },
+      "@/lib/project-media": { getProjectMedia: () => [] },
+    },
+    "src/data",
+  );
+  const project = projects.find(({ slug }) => slug === "loops-grooves");
+  const { title, description, image } = project.share;
+  assert.ok(title.includes(`${history.days.length} días`), title);
+  assert.ok(
+    description.includes(`${history.commits.length} commits`),
+    description,
+  );
+  assert.equal(projectTitle(project), `${title} · RubenPG`);
+  const file = fs.readFileSync(path.join(__dirname, "../public", image.url));
+  assert.ok(file.length < 300_000, "messaging apps skip heavy pictures");
+  // Its size is in the JPEG frame header, right after the FFC0 or FFC2 mark.
+  let at = 2;
+  while (![0xc0, 0xc2].includes(file[at + 1]))
+    at += 2 + file.readUInt16BE(at + 2);
+  assert.deepEqual(
+    [file.readUInt16BE(at + 7), file.readUInt16BE(at + 5)],
+    [image.width, image.height],
+  );
 });
 
 test("The beat plays every commit on its day and ends on a chord", () => {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { contactChannels } from "@/config/contact";
 import { loadMotion } from "@/lib/motion";
+import { homePath } from "@/lib/project-address";
 import {
   createMenuController,
   type MenuController,
@@ -19,12 +20,12 @@ export interface StaggeredMenuProps {
   onOpenChange(open: boolean): void;
 }
 
-const items: { section: MenuSection; label: string; href: string }[] = [
-  { section: "hero", label: "Inicio", href: "#inicio" },
-  { section: "projects", label: "Proyectos", href: "#proyectos" },
-  { section: "stack", label: "Mi stack", href: "#stack" },
-  { section: "about", label: "Sobre mí", href: "#sobre-mi" },
-  { section: "contact", label: "Contacto", href: "#contacto" },
+const items: { section: MenuSection; label: string; anchor: string }[] = [
+  { section: "hero", label: "Inicio", anchor: "inicio" },
+  { section: "projects", label: "Proyectos", anchor: "proyectos" },
+  { section: "stack", label: "Mi stack", anchor: "stack" },
+  { section: "about", label: "Sobre mí", anchor: "sobre-mi" },
+  { section: "contact", label: "Contacto", anchor: "contacto" },
 ];
 
 /** Adapted from the supplied React Bits StaggeredMenu. See LICENSE-react-bits.md.
@@ -171,7 +172,7 @@ export function StaggeredMenu({
             {items.map((item, index) => (
               <li key={item.section} className={styles.item}>
                 <a
-                  href={item.href}
+                  href={`${homePath}#${item.anchor}`}
                   className={styles.link}
                   data-menu-link
                   aria-current={

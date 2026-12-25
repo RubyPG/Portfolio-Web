@@ -59,18 +59,18 @@ La estructura propuesta es la guía de organización dentro de `portfolio-web/`.
 | Ruta | Responsabilidad |
 | --- | --- |
 | `public/` | Recursos estáticos; subcarpetas `images/`, `videos/`, `models/` e `icons/` según se utilicen. |
-| `src/app/` | Rutas, `layout.tsx`, `page.tsx` y `globals.css`. |
+| `src/app/` | Rutas, `layout.tsx` y `globals.css`. `(portfolio)/layout.tsx` monta el portfolio una sola vez; sus páginas son el inicio y la dirección de cada proyecto ([ADR 0003](decisiones/0003-cada-proyecto-tiene-su-direccion.md)). |
 | `src/components/ui/` | Componentes reutilizables. |
 | `src/components/layout/` | Estructura compartida. |
 | `src/components/sections/` | Secciones de las páginas. |
 | `src/components/animations/` | Comportamientos de animación reutilizables. |
 | `src/hooks/` | Hooks compartidos cuando exista reutilización real. |
-| `src/lib/` | Utilidades; `motion.ts` es el único punto de entrada a anime.js (import dinámico). |
+| `src/lib/` | Utilidades; `motion.ts` es el único punto de entrada a anime.js (import dinámico) y `project-address.ts`, el único que lee y cambia la dirección de un proyecto. |
 | `src/providers/` | Integraciones globales; `SmoothScrollProvider.tsx` cuando se incorpore Lenis. |
 | `src/data/projects.ts` | Datos de los proyectos. |
 | `src/data/stack.ts` | Tecnologías y grupos de «Mi stack». |
 | `src/types/` | Tipos compartidos; mantener los tipos locales cerca de su uso. |
-| `src/config/site.ts` | Configuración general del sitio. |
+| `src/config/site.ts` | Título y dirección pública del sitio. |
 
 Las configuraciones de Next.js, TypeScript, ESLint y Prettier, `package.json` y el lockfile de npm pertenecerán a `portfolio-web/`.
 
@@ -142,6 +142,7 @@ Petición del 19 de octubre de 2026: mostrar el componente CallChip de React Bit
 - Espera a League Gothic, Amazed y la decodificación del PNG real. Con movimiento normal se mantiene al menos 900 ms y muestra el estado completado durante 650 ms antes de retirar la pantalla e iniciar la entrada con anime.js. El barrido es un indicador estimado, no un porcentaje de bytes descargados.
 - Los recursos tienen un límite de espera de 5 s. Un error o timeout abre la página sin mostrar un éxito falso. Los temporizadores y animaciones se limpian al desmontar y soportan React StrictMode.
 - Con movimiento reducido se omiten la espera mínima, el check animado y las entradas laterales. Sin JavaScript se muestra directamente la Hero estática. Si la hidratación nunca llega, CSS retira la cobertura tras 8 s; una vez hidratado, manda el límite de JavaScript. Una hidratación posterior a esa salida no vuelve a ocultar ni animar los títulos ya visibles.
+- Al entrar por la dirección de un proyecto, el indicador muestra su nombre y espera a League Gothic, anime.js y la presentación, no a Amazed ni al retrato. El mínimo baja a 400 ms.
 - La Hero mantiene sus cuatro capas independientes y no cambia su composición. La carga se repite al abrir o recargar la página; no se guarda un bloqueo por sesión.
 
 ## Coreografía del entorno con anime.js
@@ -164,6 +165,8 @@ Petición del 19 de octubre de 2026: mostrar el componente CallChip de React Bit
 Al pulsar un SVG, este viaja a la cabecera de la captura. Se mantienen el marco con el degradado propio, «Qué resuelve», «Mi aportación», tecnologías disponibles y «Ver proyecto». El terreno conserva su intensidad al seleccionar: se elimina el velo Pebble de pantalla, manteniendo el blanco únicamente dentro del marco/captura. «Cerrar» o Escape invierten la selección y devuelven el foco al proyecto elegido.
 
 La ficha `ProjectDetail` conserva el comportamiento aprobado: expansión del marco y logo persistente junto al título, texto con scroll interior y regreso a la misma selección. Se abre por botón o un gesto nuevo desde la preselección estable; al cerrar no se reabre por inercia. La ficha y el menú usan anime.js con los mismos tiempos y curvas que su versión anterior en GSAP. ProjectPreview recibe el mismo progreso de selección sin un motor adicional.
+
+Desde el 25 de diciembre de 2026 cada proyecto tiene su dirección. Abrir la ficha la pone en el navegador, el botón atrás la cierra y un enlace la abre directamente ([ADR 0003](decisiones/0003-cada-proyecto-tiene-su-direccion.md)).
 
 Las capturas reales de Sophos siguen pendientes; se conserva `capturas/sin-captura.svg` con un texto explícito. No se le atribuyen tecnologías sin confirmar. «Diseño y desarrollo completos.» está confirmado para ambos proyectos.
 

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { CaseStudy } from "@/components/case-studies/CaseStudy";
 import { hasCaseStudy } from "@/components/case-studies";
 import type { Project } from "@/data/projects";
@@ -35,6 +41,8 @@ interface ProjectDetailProps {
   /** Card bounds relative to the containing project section. */
   sourceRect: ProjectDetailRect;
   open: boolean;
+  /** Starts in place: its address opened it, there is no card to grow from. */
+  settled?: boolean;
   onClose: () => void;
   onEntered?: () => void;
   onExited: () => void;
@@ -46,6 +54,7 @@ export function ProjectDetail({
   project,
   sourceRect,
   open,
+  settled = false,
   onClose,
   onEntered,
   onExited,
@@ -61,7 +70,8 @@ export function ProjectDetail({
   const body = useRef<HTMLDivElement>(null);
   const controller = useRef<((open: boolean) => void) | null>(null);
   const styleWriter = useRef<ReturnType<typeof createStyleWriter> | null>(null);
-  const progress = useRef(0);
+  const progress = useRef(settled ? 1 : 0);
+  const leaving = useRef(false);
   const exited = useRef(false);
   const announced = useRef(false);
   const callbacks = useRef({ open, onClose, onEntered, onExited });
@@ -83,6 +93,13 @@ export function ProjectDetail({
   useLayoutEffect(() => {
     callbacks.current = { open, onClose, onEntered, onExited };
   }, [open, onClose, onEntered, onExited]);
+
+  /** Several gestures can ask for it at once, but the sheet leaves once. */
+  const requestClose = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    callbacks.current.onClose();
+  }, []);
 
   useLayoutEffect(() => {
     const host = root.current;
@@ -169,7 +186,7 @@ export function ProjectDetail({
     const travel = (open: boolean) => {
       const target = open ? 1 : 0;
       if (open) exited.current = false;
-      if (!clock || reducedMotion.matches) {
+      if (!clock || reducedMotion.matches || progress.current === target) {
         // Keep the clock in step so a later refresh cannot rewind the pose.
         clock?.progress(target, true);
         render(target);
@@ -258,6 +275,7 @@ export function ProjectDetail({
   useLayoutEffect(() => {
     const copy = content.current;
     if (!copy) return;
+    leaving.current = !open;
     if (!open) {
       announced.current = false;
       copy.inert = true;
@@ -277,7 +295,6 @@ export function ProjectDetail({
     const host = root.current;
     const scroller = body.current;
     if (!host || !scroller) return;
-    let requestedClose = false;
     let lastWheelAt = 0;
     let wheelStartedAtTop = false;
     let wheelDistance = 0;
@@ -288,11 +305,6 @@ export function ProjectDetail({
       atTop: boolean;
     } | null = null;
 
-    const requestClose = () => {
-      if (requestedClose || !callbacks.current.open) return;
-      requestedClose = true;
-      callbacks.current.onClose();
-    };
     const handleKey = (event: KeyboardEvent) => {
       if (
         event.key !== "Escape" ||
@@ -393,7 +405,7 @@ export function ProjectDetail({
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("touchcancel", handleTouchEnd);
     };
-  }, []);
+  }, [requestClose]);
 
   return (
     <section
@@ -478,7 +490,11 @@ export function ProjectDetail({
             className={styles.navigation}
             aria-label="Navegación del proyecto"
           >
-            <button className={styles.back} type="button" onClick={onClose}>
+            <button
+              className={styles.back}
+              type="button"
+              onClick={requestClose}
+            >
               <svg
                 viewBox="0 0 24 24"
                 width="20"

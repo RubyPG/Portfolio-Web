@@ -64,7 +64,7 @@ const CLOCK = {
   contact: 3,
 };
 
-function fixture(hash = "") {
+function fixture(hash = "", { detail = false } = {}) {
   const listeners = new Map(),
     frames = new Map(),
     nodes = new Map();
@@ -196,9 +196,9 @@ function fixture(hash = "") {
     history: {
       state: null,
       replaceState(_state, _title, url) {
-        win.location.hash = url.includes("#")
-          ? url.slice(url.indexOf("#"))
-          : "";
+        const next = new URL(url, "https://example.com");
+        win.location.pathname = next.pathname;
+        win.location.hash = next.hash;
       },
     },
     scrollTo({ top }) {
@@ -331,7 +331,9 @@ function fixture(hash = "") {
       about: "sobre-mi",
       contact: "contacto",
     },
-    detailIsOpen: { current: false },
+    homePath: "/",
+    detailIsOpen: { current: detail },
+    showMap: { current() {} },
     syncScene: { current() {} },
     detailMode: { current() {} },
     menuOpen: { current: false },
@@ -464,8 +466,8 @@ function fixture(hash = "") {
   };
 }
 
-function setup(t, hash) {
-  const f = fixture(hash);
+function setup(t, hash, options) {
+  const f = fixture(hash, options);
   t.after(() => f.cleanup());
   return f;
 }
@@ -889,6 +891,63 @@ test("menu jumps place every scene while invisible and can leave a project detai
   f.flush();
   assert.equal(f.detailIsOpen.current, false);
   assert.equal(f.container.dataset.sceneStage, "about");
+});
+
+test("a project that arrives open finds the map in place beneath it", (t) => {
+  const f = setup(t, "", { detail: true });
+  assert.equal(f.container.dataset.sceneStage, "projects");
+  assert.equal(f.waveState.terrain, 1);
+  assert.equal(f.waveState.active, false, "covered terrain does not move");
+  assert.equal(f.showcaseState.intro, 1);
+  assert.equal(f.heroLayer.inert, true);
+  f.detailIsOpen.current = false;
+  f.detailMode.current(false);
+  assert.equal(f.waveState.active, true);
+  assert.equal(f.showcaseState.interactive, true);
+});
+
+test("an address brings the map at once from any scene, even while one moves", async (t) => {
+  const inPlace = (f) => {
+    assert.equal(f.container.dataset.sceneStage, "projects");
+    assert.equal(f.environmentState.stack, 0);
+    assert.equal(f.environmentState.about, 0);
+    assert.equal(f.surface.current.style.opacity, "1");
+    assert.equal(f.surface.current.style.transform, "none");
+    assert.equal(f.options.isBlocked(), false);
+    assert.equal(f.showcaseState.interactive, true);
+  };
+  for (const hash of ["", "#stack", "#sobre-mi", "#contacto"]) {
+    const f = setup(t, hash);
+    f.showMap.current();
+    inPlace(f);
+  }
+  const moving = setup(t, "#proyectos");
+  moving.options.onStep(1);
+  moving.complete("stack", 0.5);
+  moving.showMap.current();
+  inPlace(moving);
+  const menu = setup(t, "#stack");
+  const navigation = menu.menuNavigate.current("contact");
+  menu.menuRuns.at(-1).pause().seek(100, false);
+  menu.showMap.current();
+  await navigation;
+  inPlace(menu);
+  assert.equal(menu.menuRuns.at(-1).cancelled, true);
+  const { resetCalls } = menu;
+  menu.showMap.current();
+  assert.equal(menu.resetCalls, resetCalls, "it keeps a map already in place");
+  menu.cleanup();
+  menu.showMap.current();
+  assert.equal(menu.container.dataset.sceneStage, undefined);
+});
+
+test("moving on from a project's page leaves its address", (t) => {
+  const f = setup(t);
+  f.window.location.pathname = "/loops-grooves/";
+  f.options.onStep(1);
+  f.tick();
+  assert.equal(f.window.location.pathname, "/");
+  assert.equal(f.window.location.hash, "#proyectos");
 });
 
 test("focused projects close before leaving the atlas and cannot skip into Stack", (t) => {

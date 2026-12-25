@@ -14,10 +14,13 @@ import styles from "./Hero.module.css";
 
 export function Hero({
   ready = true,
+  portrait = true,
   portraitRef,
   backgroundRef,
 }: {
   ready?: boolean;
+  /** Its picture weighs more than the rest of the page: it can come later. */
+  portrait?: boolean;
   portraitRef?: Ref<DitherVeilHandle>;
   backgroundRef?: Ref<PatternWavesHandle>;
 }) {
@@ -136,15 +139,17 @@ export function Hero({
           data-hero-layer="portrait"
           style={{ filter: `url(#${portraitFilterId})` }}
         >
-          <DitherVeil
-            ref={portraitRef}
-            className={styles.portraitContent}
-            data-hero-enter="portrait"
-            src={assetPath("/images/ruben-hero.webp")}
-            alt="Retrato de Rubén"
-            width={1086}
-            height={1448}
-          />
+          {portrait && (
+            <DitherVeil
+              ref={portraitRef}
+              className={styles.portraitContent}
+              data-hero-enter="portrait"
+              src={assetPath("/images/ruben-hero.webp")}
+              alt="Retrato de Rubén"
+              width={1086}
+              height={1448}
+            />
+          )}
         </div>
         <p
           className={`${styles.title} ${styles.developer}`}

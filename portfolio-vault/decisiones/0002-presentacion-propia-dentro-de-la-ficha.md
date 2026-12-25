@@ -27,8 +27,8 @@ Opción 3. Conserva la apertura y el regreso al mapa, ya aprobados, y la web no 
 ## Consecuencias
 
 - Positivas: el JavaScript inicial queda en 804 KB (248 KB gzip); el 14 de diciembre eran 801 KB (246 KB). La presentación son 71 KB (25 KB gzip) que se descargan aparte. Sophos puede tener la suya sin tocar la ficha.
-- Negativas o riesgos aceptados: no tiene dirección propia, así que no se puede enlazar directamente desde un CV. Next.js adelanta sus estilos a la carga inicial (9 KB gzip).
-- Trabajo derivado: decidir si se añade un enlace que abra la presentación directamente.
+- Negativas o riesgos aceptados: no tiene dirección propia, así que no se puede enlazar directamente desde un CV (resuelto el mismo día en el [ADR 0003](0003-cada-proyecto-tiene-su-direccion.md)). Next.js adelanta sus estilos a la carga inicial (9 KB gzip).
+- Trabajo derivado: un enlace que abra la presentación directamente. Hecho en el [ADR 0003](0003-cada-proyecto-tiene-su-direccion.md).
 
 ## Verificación
 

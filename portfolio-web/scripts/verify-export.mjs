@@ -5,16 +5,19 @@ import { fileURLToPath } from "node:url";
 
 const output = path.resolve(fileURLToPath(new URL("../out/", import.meta.url)));
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const html = fs.readFileSync(path.join(output, "index.html"), "utf8");
 const checked = new Set();
+const isPage = ({ name }) =>
+  !["404", "_not-found"].includes(name) &&
+  fs.existsSync(path.join(output, name, "index.html"));
+// The portfolio, and one folder for every project with its own address.
+const projects = fs
+  .readdirSync(output, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && isPage(entry))
+  .map(({ name }) => name);
 
 assert.ok(
-  html.includes("FULLSTACK"),
-  "the export must contain the new portfolio",
-);
-assert.ok(
-  html.includes('id="stack"'),
-  "the export must include the stack section",
+  projects.includes("loops-grooves"),
+  "the link to the Loops n' Grooves presentation must exist",
 );
 
 function verifyUrl(raw) {
@@ -35,18 +38,51 @@ function verifyUrl(raw) {
   checked.add(file);
 }
 
-const decodedHtml = html.replaceAll("&quot;", '"');
-for (const match of decodedHtml.matchAll(/(?:src|href)="([^"]+)"/g)) {
-  verifyUrl(match[1]);
-}
-
 function verifyCss(text) {
   for (const match of text.matchAll(/url\(["']?([^\s"')]+)["']?\)/g)) {
     verifyUrl(match[1]);
   }
 }
 
-verifyCss(decodedHtml);
+/** Shared links leave the site, so theirs are whole addresses. */
+function verifyPublicUrl(raw, project) {
+  assert.ok(raw, `${project} needs an address to be shared`);
+  const url = new URL(raw);
+  assert.equal(url.protocol, "https:", `${raw} must be public`);
+  assert.notEqual(url.hostname, "localhost");
+  return url.pathname;
+}
+
+for (const project of ["", ...projects]) {
+  const html = fs
+    .readFileSync(path.join(output, project, "index.html"), "utf8")
+    .replaceAll("&quot;", '"');
+  assert.ok(
+    html.includes("FULLSTACK"),
+    "the export must contain the new portfolio",
+  );
+  assert.ok(
+    html.includes('id="stack"'),
+    "the export must include the stack section",
+  );
+  assert.ok(
+    html.includes('name="robots" content="noindex'),
+    "the portfolio stays out of search engines",
+  );
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    verifyUrl(match[1]);
+  }
+  verifyCss(html);
+  if (!project) continue;
+  const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+  assert.equal(
+    verifyPublicUrl(canonical, project),
+    `${basePath}/${project}/`,
+    "a project's address is its own page",
+  );
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  if (image) verifyUrl(verifyPublicUrl(image, project));
+}
 for (const file of checked) {
   if (file.endsWith(".css")) verifyCss(fs.readFileSync(file, "utf8"));
 }
@@ -55,5 +91,5 @@ assert.ok(
   "Expected the portfolio's fonts, icons and bundles",
 );
 console.log(
-  `Static export verified: ${checked.size} local resources, base path ${basePath || "/"}.`,
+  `Static export verified: ${projects.length + 1} pages, ${checked.size} local resources, base path ${basePath || "/"}.`,
 );

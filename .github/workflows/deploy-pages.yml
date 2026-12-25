@@ -35,6 +35,7 @@ jobs:
         run: npm run build
         env:
           STATIC_EXPORT: "true"
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - name: Verify exported assets
         run: npm run verify:export

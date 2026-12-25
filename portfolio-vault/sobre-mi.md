@@ -85,7 +85,7 @@ Referencias: [Formspree AJAX](https://help.formspree.io/articles/building-your-f
 - Mantener `sepharim.eu` público e indexable, sin enlace al portfolio desde la raíz.
 - Permitir acceder por enlace al portfolio y a las páginas legales de Sophos, evitando que aparezcan en buscadores.
 
-`noindex, follow` está configurado en [layout.tsx](../portfolio-web/src/app/layout.tsx) y comprobado como meta `robots` tanto en la exportación local como en la web pública de GitHub Pages. Build estático y TypeScript correctos; `verify:export` comprueba 51 recursos. DNS y dominio personalizado de Pages siguen pendientes. Excluir esas superficies de sitemaps y enlaces públicos de descubrimiento es la propuesta complementaria; no se bloqueará en `robots.txt` el rastreo necesario para leer `noindex`.
+`noindex, follow` está configurado en [layout.tsx](../portfolio-web/src/app/layout.tsx) y comprobado como meta `robots` tanto en la exportación local como en la web pública de GitHub Pages. Build estático y TypeScript correctos; `verify:export` comprueba 51 recursos. Desde el 25 de diciembre de 2026 cada proyecto tiene además su página, con el mismo `noindex`; `verify:export` lo exige en todas. DNS y dominio personalizado de Pages siguen pendientes. Excluir esas superficies de sitemaps y enlaces públicos de descubrimiento es la propuesta complementaria; no se bloqueará en `robots.txt` el rastreo necesario para leer `noindex`.
 
 **Límite:** `noindex` y la ausencia de enlaces no son autenticación ni garantizan secreto. Quien conozca o reciba una URL podrá acceder; si se necesitara acceso privado, haría falta un control de acceso distinto. La raíz pública debe conservar su indexabilidad.
 

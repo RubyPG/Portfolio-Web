@@ -1,7 +1,15 @@
 "use client";
 
 import { useRef, useState, useLayoutEffect } from "react";
+import { siteTitle } from "@/config/site";
+import { projectTitle } from "@/data/projects";
 import { loadMotion, loadedMotion, type MotionKit } from "@/lib/motion";
+import {
+  enterProject,
+  followAddress,
+  homePath,
+  leaveProject,
+} from "@/lib/project-address";
 import { Hero } from "@/components/sections/Hero";
 import { TechStack } from "@/components/sections/TechStack";
 import { About } from "@/components/sections/About";
@@ -34,9 +42,12 @@ const menuAnchors: Record<MenuSection, string> = {
 export function LandingStory({
   ready,
   animateIntro,
+  direct = false,
 }: {
   ready: boolean;
   animateIntro: boolean;
+  /** The page arrives at an open project, so the Hero is not seen at first. */
+  direct?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -47,6 +58,8 @@ export function LandingStory({
   const menuNavigate = useRef<((section: MenuSection) => Promise<void>) | null>(
     null,
   );
+  const showMap = useRef<() => void>(() => {});
+  const [portrait, setPortrait] = useState(!direct);
   const [menuSection, setMenuSection] = useState<MenuSection>("hero");
   const [sceneBusy, setSceneBusy] = useState(false);
   const world = useRef<HTMLDivElement>(null);
@@ -233,8 +246,7 @@ export function LandingStory({
         if (Math.abs(window.scrollY - desiredScroll) > 0.5)
           window.scrollTo({ top: desiredScroll, behavior: "instant" });
       };
-      const renderScene = () => {
-        if (detailIsOpen.current) return;
+      const paintScene = () => {
         const progress = timeline.progress();
         const stackProgress = stackAnimation.progress();
         const aboutProgress = aboutAnimation.progress();
@@ -282,7 +294,9 @@ export function LandingStory({
           backgroundLayer,
           backgroundVisible ? "visible" : "hidden",
         );
-        waves.current?.setActive(backgroundVisible && !menuOpen.current);
+        waves.current?.setActive(
+          backgroundVisible && !menuOpen.current && !detailIsOpen.current,
+        );
         if (renderedOrbit !== orbitProgress) {
           const orbit = getContactTransition(orbitProgress);
           setPlane(aboutLayer, orbit.about);
@@ -346,6 +360,9 @@ export function LandingStory({
         }
         syncScroll();
       };
+      const renderScene = () => {
+        if (!detailIsOpen.current) paintScene();
+      };
       const finish = (next: SceneStage) => {
         settled = target = next;
         busy = false;
@@ -353,7 +370,7 @@ export function LandingStory({
         window.history.replaceState(
           window.history.state,
           "",
-          `${window.location.pathname}${window.location.search}${hash}`,
+          `${homePath}${window.location.search}${hash}`,
         );
         renderScene();
         if (restoreSceneFocus || next >= 1) {
@@ -529,6 +546,19 @@ export function LandingStory({
         renderedHero = renderedOrbit = NaN;
         renderScene();
       };
+      // For a project opened by its address: at once, whatever was moving.
+      showMap.current = () => {
+        if (detailIsOpen.current || (settled === 1 && !busy)) return;
+        menuAnimation?.cancel();
+        menuAnimation = null;
+        resolveMenu?.();
+        resolveMenu = null;
+        surface.current!.style.opacity = "1";
+        surface.current!.style.transform = "none";
+        busy = false;
+        input.resetGesture();
+        placeScene(1);
+      };
       menuNavigate.current = (section) => {
         const next = (
           { hero: 0, projects: 1, stack: 2, about: 3, contact: 4 } as const
@@ -700,6 +730,8 @@ export function LandingStory({
       if (detailIsOpen.current) {
         timeline.progress(1, true);
         settled = target = 1;
+        // The map has to be there when the sheet above it closes.
+        paintScene();
       } else if (initial !== undefined) {
         placeScene(initial);
         focusFrame = requestAnimationFrame(() => {
@@ -718,6 +750,7 @@ export function LandingStory({
         menuAnimation?.cancel();
         resolveMenu?.();
         menuNavigate.current = null;
+        showMap.current = () => {};
         menuGate.current = () => {};
         queuedMenuFocus = null;
         setSceneBusy(false);
@@ -798,6 +831,28 @@ export function LandingStory({
     };
   }, [ready]);
 
+  // After the scenes, so a project that arrives open finds its map in place.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    return followAddress({
+      openProject(index) {
+        showMap.current();
+        showcase.current?.openProject(index);
+      },
+      closeProject: (instant) =>
+        showcase.current?.closeProject(instant) ?? false,
+      showSection(anchor) {
+        // Without scenes the browser already moves between anchors.
+        const sections = Object.keys(menuAnchors) as MenuSection[];
+        const section = anchor
+          ? sections.find((name) => menuAnchors[name] === anchor)
+          : "hero";
+        if (section && root.current?.dataset.sceneStage !== section)
+          void menuNavigate.current?.(section);
+      },
+    });
+  }, [ready]);
+
   const navigate = async (section: MenuSection) => {
     if (menuNavigate.current) return menuNavigate.current(section);
     // Reduced motion uses the real document and anchor destinations.
@@ -817,7 +872,7 @@ export function LandingStory({
     window.history.replaceState(
       window.history.state,
       "",
-      `${window.location.pathname}${window.location.search}#${id}`,
+      `${homePath}${window.location.search}#${id}`,
     );
     setMenuSection(section);
   };
@@ -843,6 +898,8 @@ export function LandingStory({
             setMenuSection(current);
           }
           menuOpen.current = open;
+          // The Hero may be the next stop.
+          if (open) setPortrait(true);
           if (surface.current) surface.current.inert = open;
           menuGate.current(open);
           if (!open && nativeMenuFocus.current) {
@@ -857,6 +914,7 @@ export function LandingStory({
           <div className={styles.hero}>
             <Hero
               ready={animateIntro}
+              portrait={portrait}
               portraitRef={dither}
               backgroundRef={waves}
             />
@@ -872,10 +930,14 @@ export function LandingStory({
               <ProjectShowcase
                 ref={showcase}
                 onContact={() => void navigate("contact")}
-                onDetailChange={(open) => {
-                  detailIsOpen.current = open;
-                  detailMode.current(open);
+                onDetailChange={(project) => {
+                  detailIsOpen.current = project !== null;
+                  detailMode.current(project !== null);
+                  document.title = project ? projectTitle(project) : siteTitle;
+                  if (project) enterProject(project.slug);
+                  else setPortrait(true);
                 }}
+                onDetailClose={leaveProject}
                 onReady={() => {
                   projectsReady.current = true;
                   syncScene.current();

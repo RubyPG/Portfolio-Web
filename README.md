@@ -36,9 +36,10 @@ Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md)
 
 ## Estado actual · 25 de diciembre de 2026
 
+- **Enlace directo para el CV:** <https://rubypg.github.io/Portfolio-Web/loops-grooves/> abre la presentación de Loops n’ Grooves con un clic, y enseña título e imagen al compartirlo. Cada proyecto tiene su dirección y el botón atrás cierra la ficha. [Cómo usarlo](portfolio-vault/presentacion-loops-grooves.md#enlace-directo) y [ADR 0003](portfolio-vault/decisiones/0003-cada-proyecto-tiene-su-direccion.md).
 - **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y cuenta el proyecto en seis partes, con animaciones, recorrido automático y música hecha con sus commits. Explica qué es la tienda, cómo se rehízo en 12 días y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
 - **Logo y resumen al día:** el mapa y la ficha usan el logo actual de la tienda, y el resumen habla de Next.js, WooCommerce y Stripe en lugar de Astro.
-- **Validación:** 101 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web` y 53 recursos verificados. Publicada el 25 de diciembre. Falta verla en un móvil real, en Safari y en Firefox.
+- **Validación:** 112 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web`, con 3 páginas y 57 recursos verificados. La presentación está publicada desde el 25 de diciembre. Falta verla, y probar su enlace, en un móvil real, en Safari y en Firefox.
 
 ## Estado anterior · 24 de diciembre de 2026
 
@@ -81,7 +82,7 @@ Ejecutar desde `portfolio-web/`:
 | `npm run dev` | Vista local en `http://localhost:3000`, con detección automática de medios. Desde Sophos, **Iniciar** usa el puerto asignado y **Abrir** lleva a la web en `127.0.0.1`. |
 | `npm run build` | Regenera el catálogo de medios y compila para producción. |
 | `npm run media:sync` | Regenerar el catálogo de medios manualmente. |
-| `npm run verify:export` | Comprueba contenido y recursos de `out/` después de una exportación estática. |
+| `npm run verify:export` | Comprueba las páginas de `out/`, sus recursos y lo que enseñan al compartirlas, después de una exportación estática. |
 | `npm start` | Servir la compilación de producción. |
 | `npm run lint` | Revisar el código con ESLint. |
 | `npm run typecheck` | Comprobar tipos. |
@@ -99,6 +100,8 @@ Fondo de la Hero: [PatternWaves.tsx](portfolio-web/src/components/ui/PatternWave
 
 Transición: [LandingStory.tsx](portfolio-web/src/components/layout/LandingStory.tsx), [terreno topográfico](portfolio-web/src/components/ui/topography-engine.js) y [coreografía del entorno](portfolio-web/src/components/animations/environment-transition.ts). Proyectos: [ProjectShowcase.tsx](portfolio-web/src/components/sections/ProjectShowcase.tsx), [ProjectPreview.tsx](portfolio-web/src/components/sections/ProjectPreview.tsx), [datos](portfolio-web/src/data/projects.ts) y [ProjectDetail.tsx](portfolio-web/src/components/sections/ProjectDetail.tsx).
 
+Dirección de cada proyecto: [project-address.ts](portfolio-web/src/lib/project-address.ts), [su página](portfolio-web/src/app/%28portfolio%29/%5Bproject%5D/page.tsx) y [el layout que comparten](portfolio-web/src/app/%28portfolio%29/layout.tsx).
+
 Presentación de Loops n’ Grooves: [LoopsCase.tsx](portfolio-web/src/components/case-studies/loops-grooves/LoopsCase.tsx) y [guía](portfolio-vault/presentacion-loops-grooves.md).
 
 Galería: [ProjectMediaGallery.tsx](portfolio-web/src/components/sections/ProjectMediaGallery.tsx), [catálogo automático](portfolio-web/scripts/project-media.mjs) y [guía de medios](portfolio-vault/base-tecnica-y-visual.md#fichas-de-proyecto-y-medios--4-de-noviembre-de-2026).
@@ -113,7 +116,7 @@ Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La 
 
 ## Siguiente paso
 
-Probar la presentación de Loops n’ Grooves en un móvil real, en Safari y en Firefox. Decidir si se añade un enlace que la abra directamente, útil para el CV.
+Probar la presentación de Loops n’ Grooves y su enlace directo en un móvil real, en Safari y en Firefox.
 
 Confirmar en el equipo de Rubén que Mi stack → Sobre mí va fluido, en la primera visita y en las siguientes.
 

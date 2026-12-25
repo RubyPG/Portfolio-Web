@@ -3,6 +3,8 @@
   z-index: 10;
   inset: 0;
   display: grid;
+  /* A long project name shortens instead of leaving a narrow screen. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   overflow: hidden;

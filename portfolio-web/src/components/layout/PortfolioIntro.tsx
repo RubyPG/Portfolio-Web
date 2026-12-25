@@ -1,20 +1,30 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { hasCaseStudy, loadCaseStudy } from "@/components/case-studies";
 import { LandingStory } from "@/components/layout/LandingStory";
 import CallChip from "@/components/ui/CallChip";
+import { projects } from "@/data/projects";
 import { loadMotion } from "@/lib/motion";
 import styles from "./PortfolioIntro.module.css";
 
 type IntroPhase = "loading" | "done" | "ready" | "fallback";
 
 const MINIMUM_LOADING_MS = 900;
+/** A shared link goes to the point. */
+const MINIMUM_PROJECT_MS = 400;
 const MAXIMUM_LOADING_MS = 5_000;
 const COMPLETION_MS = 650;
 
 export function PortfolioIntro() {
   const root = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<IntroPhase>("loading");
+  const params = useParams<{ project?: string }>();
+  // Only the address of arrival introduces the portfolio, not the later ones.
+  const [project] = useState(params.project);
+  const title = projects.find(({ slug }) => slug === project)?.title;
+  const minimum = project ? MINIMUM_PROJECT_MS : MINIMUM_LOADING_MS;
 
   useEffect(() => {
     let disposed = false;
@@ -44,12 +54,18 @@ export function PortfolioIntro() {
       const portrait = root.current?.querySelector<HTMLImageElement>(
         '[data-hero-layer="portrait"] img',
       );
+      const firstView = project
+        ? [hasCaseStudy(project) && loadCaseStudy(project)]
+        : [
+            document.fonts.load('400 1em "Amazed"'),
+            portrait?.decode() ??
+              Promise.reject(new Error("Portrait unavailable")),
+          ];
       const assets = Promise.all([
         document.fonts.load('400 1em "League Gothic"'),
-        document.fonts.load('400 1em "Amazed"'),
-        portrait?.decode() ?? Promise.reject(new Error("Portrait unavailable")),
         // The story mounts its scenes synchronously once this chunk is here.
         loadMotion(),
+        ...firstView,
       ]).then(
         () => true,
         () => false,
@@ -65,7 +81,7 @@ export function PortfolioIntro() {
 
       const [loaded] = await Promise.all([
         Promise.race([assets, timeout]),
-        wait(reducedMotion ? 0 : MINIMUM_LOADING_MS),
+        wait(reducedMotion ? 0 : minimum),
       ]);
       window.clearTimeout(deadline!);
       timers.delete(deadline!);
@@ -89,22 +105,23 @@ export function PortfolioIntro() {
       disposed = true;
       timers.forEach((timer) => window.clearTimeout(timer));
     };
-  }, []);
+  }, [project, minimum]);
 
   return (
     <div ref={root} data-portfolio-intro data-phase={phase}>
       <LandingStory
         ready={phase === "ready" || phase === "fallback"}
-        animateIntro={phase === "ready"}
+        animateIntro={phase === "ready" && !project}
+        direct={Boolean(project)}
       />
       {(phase === "loading" || phase === "done") && (
         <div className={styles.overlay} data-portfolio-loader>
           <CallChip
             icon="terminal"
-            name="portfolio"
-            argument="RubenPG"
+            name={title ? "proyecto" : "portfolio"}
+            argument={title ?? "RubenPG"}
             status={phase === "loading" ? "running" : "done"}
-            expectedMs={MINIMUM_LOADING_MS}
+            expectedMs={minimum}
             size={38}
             radius={10}
             color="var(--paper)"

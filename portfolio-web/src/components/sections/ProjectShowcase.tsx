@@ -14,7 +14,7 @@ import {
   isProjectPreviewScrollTarget,
   isViewportZoomed,
 } from "@/lib/scene-input";
-import { projects } from "@/data/projects";
+import { projects, type Project } from "@/data/projects";
 import { preloadCaseStudy } from "@/components/case-studies";
 import { ProjectDetail, type ProjectDetailRect } from "./ProjectDetail";
 import { ProjectPreview, type ProjectPreviewHandle } from "./ProjectPreview";
@@ -36,26 +36,46 @@ export interface ProjectShowcaseHandle {
   hasSelection(): boolean;
   closeFocus(): boolean;
   resetForNavigation(): void;
+  /** Shows a project already in place, as its address does. */
+  openProject(index: number): void;
+  /** False when there is no open project. */
+  closeProject(instant?: boolean): boolean;
 }
 interface InlineProject {
   index: number;
   rect: ProjectDetailRect;
+  /** It did not grow from its card: its address opened it. */
+  settled?: boolean;
 }
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (a: number, b: number, progress: number) => a + (b - a) * progress;
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Without the story's scenes the document scrolls natively and can leave the
+ * section halfway offscreen. Align it with the sheet that covers it.
+ */
+function alignNativeScroll(section: HTMLElement | null) {
+  if (isViewportZoomed() || (loadedMotion() && !prefersReducedMotion())) return;
+  section?.scrollIntoView({ behavior: "instant", block: "start" });
+}
 
 /** Project locations share the landscape; choosing one opens the approved preview. */
 export const ProjectShowcase = forwardRef<
   ProjectShowcaseHandle,
   {
     onReady?: () => void;
-    onDetailChange?: (open: boolean) => void;
+    /** The sheet of a project takes the scene; null once it has left. */
+    onDetailChange?: (project: Project | null) => void;
+    /** The visitor asks to leave the sheet, which starts to close. */
+    onDetailClose?: () => void;
     onProjectChange?: (index: number) => void;
     /** Leaves an open project for the contact section. */
     onContact?: () => void;
   }
 >(function ProjectShowcase(
-  { onReady, onDetailChange, onProjectChange, onContact },
+  { onReady, onDetailChange, onDetailClose, onProjectChange, onContact },
   ref,
 ) {
   const section = useRef<HTMLElement>(null);
@@ -212,10 +232,7 @@ export const ProjectShowcase = forwardRef<
       );
     };
     const animate = loadedMotion()?.animate;
-    if (
-      !animate ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    if (!animate || prefersReducedMotion()) {
       focusProgress.current.value = 0;
       paint();
       finish();
@@ -275,10 +292,8 @@ export const ProjectShowcase = forwardRef<
     };
     // The story only enables selection after the motion chunk has loaded.
     const animate = loadedMotion()?.animate;
-    if (
-      !animate ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    // Under an open sheet nobody would see the selection travel.
+    if (!animate || inlineProject.current || prefersReducedMotion()) {
       focusProgress.current.value = 1;
       paint();
       finish();
@@ -297,6 +312,15 @@ export const ProjectShowcase = forwardRef<
     };
   }, [focused, paint]);
 
+  const showDetail = useCallback((next: InlineProject) => {
+    alignNativeScroll(section.current);
+    inlineProject.current = next;
+    wheelGesture.current.consumed = true;
+    callbacks.current.onDetailChange?.(projects[next.index]);
+    setDetail(next);
+    setDetailOpen(true);
+  }, []);
+
   const openDetail = useCallback(() => {
     const index = focusedIndex.current;
     if (
@@ -310,22 +334,9 @@ export const ProjectShowcase = forwardRef<
       return false;
     const rect = readPreviewRect();
     if (!rect) return false;
-    // Native document scrolling can leave the selection halfway offscreen.
-    // Align the shared detail surface before opening it without animation.
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      !isViewportZoomed()
-    ) {
-      section.current?.scrollIntoView({ behavior: "instant", block: "start" });
-    }
-    const next = { index, rect };
-    inlineProject.current = next;
-    wheelGesture.current.consumed = true;
-    callbacks.current.onDetailChange?.(true);
-    setDetail(next);
-    setDetailOpen(true);
+    showDetail({ index, rect });
     return true;
-  }, [readPreviewRect]);
+  }, [readPreviewRect, showDetail]);
 
   const exitDetail = useCallback(() => {
     inlineProject.current = null;
@@ -333,7 +344,7 @@ export const ProjectShowcase = forwardRef<
     cancelAnimationFrame(restoreFocusFrame.current);
     restoreFocusFrame.current = requestAnimationFrame(() => {
       if (inlineProject.current) return;
-      callbacks.current.onDetailChange?.(false);
+      callbacks.current.onDetailChange?.(null);
       actions.current
         ?.querySelector<HTMLButtonElement>("button")
         ?.focus({ preventScroll: true });
@@ -349,12 +360,7 @@ export const ProjectShowcase = forwardRef<
       if (focusedIndex.current !== null) captureSource(focusedIndex.current);
       paint();
       if (inlineProject.current) {
-        if (
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-          !isViewportZoomed()
-        ) {
-          host.scrollIntoView({ behavior: "instant", block: "start" });
-        }
+        alignNativeScroll(host);
         const rect = readPreviewRect();
         if (rect) {
           inlineProject.current = { ...inlineProject.current, rect };
@@ -598,10 +604,37 @@ export const ProjectShowcase = forwardRef<
         wheelGesture.current.canOpen = false;
         wheelGesture.current.consumed = true;
         paint();
-        if (hadDetail) callbacks.current.onDetailChange?.(false);
+        if (hadDetail) callbacks.current.onDetailChange?.(null);
+      },
+      openProject(index) {
+        // Still closing, or already there.
+        if (inlineProject.current?.index === index) {
+          setDetailOpen(true);
+          return;
+        }
+        focusAnimation.current?.pause();
+        cancelAnimationFrame(restoreFocusFrame.current);
+        captureSource(index);
+        focusedIndex.current = index;
+        focusBusy.current = false;
+        focusProgress.current.value = 1;
+        const rect = readPreviewRect();
+        if (!rect) return;
+        preloadCaseStudy(projects[index].slug);
+        showDetail({ index, rect, settled: true });
+        setSummaryIndex(index);
+        setFocused(index);
+        setFocusSettled(true);
+        paint();
+      },
+      closeProject(instant = false) {
+        if (!inlineProject.current) return false;
+        setDetailOpen(false);
+        if (instant) exitDetail();
+        return true;
       },
     }),
-    [closeFocus, paint],
+    [captureSource, closeFocus, exitDetail, paint, readPreviewRect, showDetail],
   );
 
   return (
@@ -776,10 +809,15 @@ export const ProjectShowcase = forwardRef<
       </footer>
       {detail && (
         <ProjectDetail
+          key={projects[detail.index].slug}
           project={projects[detail.index]}
           sourceRect={detail.rect}
           open={detailOpen}
-          onClose={() => setDetailOpen(false)}
+          settled={detail.settled}
+          onClose={() => {
+            setDetailOpen(false);
+            onDetailClose?.();
+          }}
           onEntered={() =>
             section.current
               ?.querySelector<HTMLElement>("[data-detail-heading]")

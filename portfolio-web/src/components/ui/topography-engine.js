@@ -935,13 +935,11 @@ function createSurface(container, canvas, initialProgress, initialActive) {
   let active = initialActive;
   let progress = initialProgress;
   let alive = true;
-  const canDraw = () =>
-    alive &&
-    active &&
-    progress > 0 &&
-    visible &&
-    !document.hidden &&
-    !gl.isContextLost();
+  // A paused scene stays in view behind whatever paused it, so it needs a frame.
+  let pictured = false;
+  const inView = () =>
+    alive && progress > 0 && visible && !document.hidden && !gl.isContextLost();
+  const canDraw = () => active && inView();
   const matrix = new Float32Array(16);
   const pulseData = new Float32Array(MAX_PULSES * 4);
   const glitchData = new Float32Array(12);
@@ -1153,6 +1151,7 @@ function createSurface(container, canvas, initialProgress, initialActive) {
   };
 
   const render = (fieldDirty = false) => {
+    pictured = true;
     const s = settingsRef.current;
     const projectionKey = `${view.width}:${view.height}:${view.ratio}:${state.tilt}:${state.elevation}:${state.rise}:${state.yaw}:${state.pitch}`;
     if (!projectionCache || projectionCache.key !== projectionKey) {
@@ -1510,7 +1509,9 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     fieldCache = null;
     canvas.width = Math.max(1, Math.round(view.width * view.ratio));
     canvas.height = Math.max(1, Math.round(view.height * view.ratio));
-    if (canDraw()) render();
+    // The new size has emptied the canvas.
+    if (canDraw() || (pictured && inView())) render();
+    else pictured = false;
     wake();
   };
 
@@ -1842,6 +1843,7 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     },
     setActive(next) {
       if (active === next) return;
+      if (!next && !pictured && canDraw()) render();
       active = next;
       onVisibility();
     },

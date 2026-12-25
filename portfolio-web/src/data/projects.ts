@@ -17,6 +17,13 @@ export interface Project {
    */
   detailNote?: string;
   technologies: string[];
+  /** How its page introduces itself when someone shares the link. */
+  share?: {
+    title: string;
+    description: string;
+    /** Relative to the public address, which the metadata adds. */
+    image: { url: string; width: number; height: number; alt: string };
+  };
 }
 
 const projectDefinitions: Project[] = [
@@ -58,6 +65,17 @@ const projectDefinitions: Project[] = [
       "Escuchar, comprar y descargar música. Y detrás, un panel para llevar la tienda sin tocar código.",
     contribution: "Diseño y desarrollo completos, con Claude Code.",
     technologies: ["Next.js", "TypeScript", "WooCommerce", "Stripe"],
+    share: {
+      title: "Loops n’ Grooves: una tienda rehecha en 12 días",
+      description:
+        "Qué hace la tienda, cómo trabajo con Claude y qué decisiones son mías. Con la música de sus 176 commits.",
+      image: {
+        url: "/media/projects/loops-grooves/caso/compartir.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Loops n’ Grooves, una tienda rehecha en 12 días, en el ordenador y en el móvil",
+      },
+    },
   },
 ];
 
@@ -76,3 +94,7 @@ export const projects: Project[] = projectDefinitions.map((project) => {
       }
     : project;
 });
+
+/** Tab title of a project's page. */
+export const projectTitle = ({ title, share }: Project) =>
+  `${share?.title ?? title} · RubenPG`;
