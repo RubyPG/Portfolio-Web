@@ -45,8 +45,8 @@ function verifyCss(text) {
 }
 
 /** Shared links leave the site, so theirs are whole addresses. */
-function verifyPublicUrl(raw, project) {
-  assert.ok(raw, `${project} needs an address to be shared`);
+function verifyPublicUrl(raw, missing) {
+  assert.ok(raw, missing);
   const url = new URL(raw);
   assert.equal(url.protocol, "https:", `${raw} must be public`);
   assert.notEqual(url.hostname, "localhost");
@@ -73,15 +73,15 @@ for (const project of ["", ...projects]) {
     verifyUrl(match[1]);
   }
   verifyCss(html);
-  if (!project) continue;
+  const page = `${basePath}/${project && `${project}/`}`;
   const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
   assert.equal(
-    verifyPublicUrl(canonical, project),
-    `${basePath}/${project}/`,
-    "a project's address is its own page",
+    verifyPublicUrl(canonical, `${page} needs its public address`),
+    page,
+    "a shared page names its own address",
   );
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
-  if (image) verifyUrl(verifyPublicUrl(image, project));
+  verifyUrl(verifyPublicUrl(image, `${page} needs a picture to be shared`));
 }
 for (const file of checked) {
   if (file.endsWith(".css")) verifyCss(fs.readFileSync(file, "utf8"));

@@ -63,7 +63,7 @@ test("The history holds the 176 commits in order, each one in a known track", ()
   assert.ok(step < totalSteps);
 });
 
-test("The shared link tells the same figures and shows its real picture", () => {
+test("The shared link tells the same figures as the presentation", () => {
   const { projects, projectTitle } = load(
     "projects",
     {
@@ -73,23 +73,13 @@ test("The shared link tells the same figures and shows its real picture", () => 
     "src/data",
   );
   const project = projects.find(({ slug }) => slug === "loops-grooves");
-  const { title, description, image } = project.share;
+  const { title, description } = project.share;
   assert.ok(title.includes(`${history.days.length} días`), title);
   assert.ok(
     description.includes(`${history.commits.length} commits`),
     description,
   );
   assert.equal(projectTitle(project), `${title} · RubenPG`);
-  const file = fs.readFileSync(path.join(__dirname, "../public", image.url));
-  assert.ok(file.length < 300_000, "messaging apps skip heavy pictures");
-  // Its size is in the JPEG frame header, right after the FFC0 or FFC2 mark.
-  let at = 2;
-  while (![0xc0, 0xc2].includes(file[at + 1]))
-    at += 2 + file.readUInt16BE(at + 2);
-  assert.deepEqual(
-    [file.readUInt16BE(at + 7), file.readUInt16BE(at + 5)],
-    [image.width, image.height],
-  );
 });
 
 test("The beat plays every commit on its day and ends on a chord", () => {

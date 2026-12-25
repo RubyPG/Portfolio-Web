@@ -36,10 +36,10 @@ Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md)
 
 ## Estado actual · 25 de diciembre de 2026
 
-- **Enlace directo para el CV:** <https://rubypg.github.io/Portfolio-Web/loops-grooves/> abre la presentación de Loops n’ Grooves con un clic, y enseña título e imagen al compartirlo. Cada proyecto tiene su dirección y el botón atrás cierra la ficha. [Cómo usarlo](portfolio-vault/presentacion-loops-grooves.md#enlace-directo) y [ADR 0003](portfolio-vault/decisiones/0003-cada-proyecto-tiene-su-direccion.md).
+- **Enlace directo para el CV:** <https://rubypg.github.io/Portfolio-Web/loops-grooves/> abre la presentación de Loops n’ Grooves con un clic. Al compartirlo enseña título e imagen, y la portada del portfolio también. Cada proyecto tiene su dirección y el botón atrás cierra la ficha. [Cómo usarlo](portfolio-vault/presentacion-loops-grooves.md#enlace-directo) y [ADR 0003](portfolio-vault/decisiones/0003-cada-proyecto-tiene-su-direccion.md).
 - **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y cuenta el proyecto en seis partes, con animaciones, recorrido automático y música hecha con sus commits. Explica qué es la tienda, cómo se rehízo en 12 días y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
 - **Logo y resumen al día:** el mapa y la ficha usan el logo actual de la tienda, y el resumen habla de Next.js, WooCommerce y Stripe en lugar de Astro.
-- **Validación:** 112 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web`, con 3 páginas y 57 recursos verificados. La presentación está publicada desde el 25 de diciembre. Falta verla, y probar su enlace, en un móvil real, en Safari y en Firefox.
+- **Validación:** 114 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web`, con 3 páginas y 58 recursos verificados. La presentación está publicada desde el 25 de diciembre. Falta verla, y probar su enlace, en un móvil real, en Safari y en Firefox.
 
 ## Estado anterior · 24 de diciembre de 2026
 

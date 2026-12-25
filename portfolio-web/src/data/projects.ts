@@ -1,3 +1,4 @@
+import type { ShareImage } from "@/config/site";
 import { assetPath } from "@/lib/asset-path";
 import { getProjectMedia } from "@/lib/project-media";
 
@@ -21,8 +22,7 @@ export interface Project {
   share?: {
     title: string;
     description: string;
-    /** Relative to the public address, which the metadata adds. */
-    image: { url: string; width: number; height: number; alt: string };
+    image: ShareImage;
   };
 }
 

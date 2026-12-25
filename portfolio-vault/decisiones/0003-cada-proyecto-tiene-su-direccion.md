@@ -33,7 +33,7 @@ Opción 3. Las direcciones son `/loops-grooves/` y `/sophos/`, y salen de [`proj
 
 ## Verificación
 
-- `npm test`: `project-address.test.cjs` comprueba el historial; `scene-controller.test.cjs`, la llegada con la ficha abierta y los pasos atrás y adelante; `topography-lifecycle.test.cjs`, que el terreno ya está detrás de la ficha.
+- `npm test`: `project-address.test.cjs` comprueba el historial; `scene-controller.test.cjs`, la llegada con la ficha abierta y los pasos atrás y adelante; `topography-lifecycle.test.cjs`, que el terreno ya está detrás de la ficha; `share-pictures.test.cjs`, el peso y el tamaño de las imágenes que se comparten.
 - `npm run verify:export` exige en cada página sus recursos, `noindex`, su propia dirección y que exista la imagen que se comparte.
 - Pruebas en Chromium y límites en [Presentación de Loops n’ Grooves](../presentacion-loops-grooves.md#comprobado).
 

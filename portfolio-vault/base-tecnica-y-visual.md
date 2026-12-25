@@ -65,12 +65,12 @@ La estructura propuesta es la guía de organización dentro de `portfolio-web/`.
 | `src/components/sections/` | Secciones de las páginas. |
 | `src/components/animations/` | Comportamientos de animación reutilizables. |
 | `src/hooks/` | Hooks compartidos cuando exista reutilización real. |
-| `src/lib/` | Utilidades; `motion.ts` es el único punto de entrada a anime.js (import dinámico) y `project-address.ts`, el único que lee y cambia la dirección de un proyecto. |
+| `src/lib/` | Utilidades; `motion.ts` es el único punto de entrada a anime.js (import dinámico); `project-address.ts`, el único que lee y cambia la dirección de un proyecto; y `page-metadata.ts`, lo que enseña una página al compartirla. |
 | `src/providers/` | Integraciones globales; `SmoothScrollProvider.tsx` cuando se incorpore Lenis. |
 | `src/data/projects.ts` | Datos de los proyectos. |
 | `src/data/stack.ts` | Tecnologías y grupos de «Mi stack». |
 | `src/types/` | Tipos compartidos; mantener los tipos locales cerca de su uso. |
-| `src/config/site.ts` | Título y dirección pública del sitio. |
+| `src/config/site.ts` | Título, descripción, dirección pública e imagen del sitio. |
 
 Las configuraciones de Next.js, TypeScript, ESLint y Prettier, `package.json` y el lockfile de npm pertenecerán a `portfolio-web/`.
 
@@ -102,6 +102,7 @@ La petición del 18 de octubre de 2026 fija una portada editorial de `100svh` co
 - La sección dispone de `data-hero` y sus cuatro elementos de `data-hero-layer="fullstack|portrait|developer|signature"` (un valor distinto por elemento). Son texto HTML y una fotografía independiente, no una composición aplanada. Su salida hacia proyectos se coordina desde `LandingStory`, según la petición posterior del usuario.
 - Entrada inicial con anime.js: la fotografía aparece mediante un fade-in de 1 s al retirarse la carga, FULLSTACK llega desde la izquierda, DEVELOPER desde la derecha y RubenPG desde abajo. El fade solo modifica opacidad y visibilidad, conservando posición, filtro y máscara del PNG. La timeline se revierte al desmontar; con `prefers-reduced-motion` se muestra directamente la composición final. La firma conserva su inclinación y proximidad al extremo inferior derecho del título.
 - Refinamiento con Taste, UI UX Pro Max e Impeccable: títulos a `30cqw` dentro de límites, composición más compacta y foto entre el 90 % y el 100 % del alto disponible. La firma reduce su peso en móvil y se posiciona a partir del borde inferior de DEVELOPER, con un límite que evita recortes en pantallas bajas. La altura y las posiciones son fluidas; se ha retirado el breakpoint de relación de aspecto que reducía la fotografía bruscamente al pasar de 800 a 801 px en tablet. El degradado inferior termina al 96 % del PNG para evitar una línea residual. League Gothic y Amazed se precargan desde el layout, conservando `@font-face`.
+- Imagen al compartir: `public/images/compartir.jpg`, de 1200 × 630 px. Es una captura de esta misma Hero, sin el botón del menú y con movimiento reducido, para que la fotografía salga a color. La enseñan la portada y los proyectos sin imagen propia. Si cambia la Hero, hay que repetirla.
 - League Gothic tiene licencia OFL. Amazed se ha descargado de [DaFont](https://www.dafont.com/amazed.font) para la maqueta local; el archivo incluido limita el uso a fines personales no lucrativos. La [FAQ del autor](https://jadatype.com/faq/) exige una licencia Webfont para incrustar la fuente en una web; sus [licencias](https://jadatype.com/license/) contemplan sitios personales y comerciales. Resolver ese permiso antes de publicar, sin asumir que todo portfolio sea lucrativo. Las licencias originales acompañan a las fuentes.
 
 ## Fondo PatternWaves

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { projects, projectTitle } from "@/data/projects";
+import { pageMetadata } from "@/lib/page-metadata";
 
 interface ProjectPageProps {
   params: Promise<{ project: string }>;
@@ -22,25 +23,12 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const project = await readProject(props);
   const { slug, share } = project;
-  const title = projectTitle(project);
-  const description = share?.description ?? project.description;
-  // Addresses are completed with the public one, set in the layout.
-  const url = `/${slug}/`;
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      locale: "es_ES",
-      siteName: "RubenPG",
-      url,
-      title,
-      description,
-      images: share?.image,
-    },
-    twitter: { card: share ? "summary_large_image" : "summary" },
-  };
+  return pageMetadata({
+    path: `/${slug}/`,
+    title: projectTitle(project),
+    description: share?.description ?? project.description,
+    image: share?.image,
+  });
 }
 
 /** The layout draws the portfolio; this address opens it at a project. */
