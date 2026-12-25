@@ -2,10 +2,11 @@
 
 > Generado en cada push a `main` por GitHub Actions (pieza común de RubyPG/Dev, `tools/ai/conocimiento`). No editar a mano: el relevo con contexto y las decisiones se escriben en la documentación del proyecto.
 
-Generado a partir del commit 32fee3d · 2026-12-25 · fix(portada): sin parón en la primera visita al compilar los shaders
+Generado a partir del commit aa769d3 · 2026-12-25 · fix(portada): el terreno ya no detiene la primera visita
 
 ## Últimos cambios en main
 
+- `aa769d3` 2026-12-25 · fix(portada): el terreno ya no detiene la primera visita
 - `32fee3d` 2026-12-25 · fix(portada): sin parón en la primera visita al compilar los shaders
 - `60cbb8c` 2026-12-25 · feat(proyectos): la presentación de Loops n’ Grooves se explica con grafos animados
 - `4ae19e5` 2026-12-25 · feat(portada): imagen al compartir el portfolio
@@ -20,7 +21,6 @@ Generado a partir del commit 32fee3d · 2026-12-25 · fix(portada): sin parón e
 - `0759ef8` 2026-12-11 · fix(conocimiento): no contar .github como codigo del proyecto
 - `8a7b865` 2026-12-11 · ci(conocimiento): grafo y estado automaticos en cada push a main
 - `ef06c34` 2026-11-30 · fix(deps): fija Next.js y ESLint en la versión corregida 16.4.6
-- `fe585cb` 2026-11-30 · fix(portfolio): mantiene la escena al enfocar un proyecto
 
 ## `portfolio-web/`
 
@@ -37,7 +37,7 @@ Generado a partir del commit 32fee3d · 2026-12-25 · fix(portada): sin parón e
 
 ### Mapa del código
 
-- 1172 nodos, 2360 relaciones y 64 comunidades (commit `32fee3d`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
+- 1173 nodos, 2362 relaciones y 67 comunidades (commit `aa769d3`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
 - Nodos más conectados:
   1. `react` - 34 edges
   2. `createPatternWaves()` - 31 edges
