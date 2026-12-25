@@ -170,7 +170,7 @@
   }
 }
 
-@media (min-width: 900px) and (max-height: 760px) {
+@media (min-width: 900px) and (max-height: 780px) {
   .opening {
     --title: min(11.2cqw, 16cqh);
     --wave-height: 76px;

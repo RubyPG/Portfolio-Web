@@ -62,7 +62,7 @@
   background: none;
   color: var(--lng-muted);
   font: inherit;
-  font-size: 1rem;
+  font-size: clamp(0.875rem, 1.46cqw, 1rem);
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
@@ -93,6 +93,11 @@
 .parts [data-current] button {
   color: var(--lng);
   font-weight: 700;
+}
+
+/* In bold it may need a little of the gap beside it. */
+.parts [data-current] .name {
+  overflow: visible;
 }
 
 .bar button:focus-visible {
@@ -140,7 +145,7 @@
     border-radius: 0;
   }
 
-  .name {
+  .parts .name {
     position: absolute;
     overflow: hidden;
     width: 1px;

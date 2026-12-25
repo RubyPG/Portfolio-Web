@@ -10,10 +10,10 @@ import styles from "./Opening.module.css";
 
 interface OpeningProps {
   onTour?: () => void;
-  onMethod: () => void;
+  onSystem: () => void;
 }
 
-export function Opening({ onTour, onMethod }: OpeningProps) {
+export function Opening({ onTour, onSystem }: OpeningProps) {
   const copy = useEntrance<HTMLDivElement>((kit, host) =>
     kit.createTimeline({ autoplay: false }).add(
       host.children,
@@ -63,8 +63,7 @@ export function Opening({ onTour, onMethod }: OpeningProps) {
           de la web, habla cuatro idiomas y se gestiona desde su propio panel.
         </p>
         <p className={styles.roles}>
-          El código lo escribe Claude. El plan, las decisiones y el visto bueno
-          son míos.
+          La he dirigido yo de principio a fin, con Claude Code.
         </p>
         <div className={styles.actions}>
           {onTour && (
@@ -80,8 +79,8 @@ export function Opening({ onTour, onMethod }: OpeningProps) {
               Reproducir la presentación
             </button>
           )}
-          <button type="button" className={styles.jump} onClick={onMethod}>
-            Cómo trabajo con Claude
+          <button type="button" className={styles.jump} onClick={onSystem}>
+            Ver cómo funciona
           </button>
         </div>
       </div>
@@ -112,8 +111,7 @@ export function Opening({ onTour, onMethod }: OpeningProps) {
       <div className={styles.base}>
         <CommitWave delay={120} />
         <p className={styles.caption}>
-          176 commits, del 13 al 24 de diciembre de 2026. Cada barra es uno: más
-          alta, más líneas.
+          176 commits en 12 días. Cada barra es uno.
         </p>
       </div>
     </section>

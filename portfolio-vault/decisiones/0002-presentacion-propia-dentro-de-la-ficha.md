@@ -30,6 +30,10 @@ Opción 3. Conserva la apertura y el regreso al mapa, ya aprobados, y la web no 
 - Negativas o riesgos aceptados: no tiene dirección propia, así que no se puede enlazar directamente desde un CV (resuelto el mismo día en el [ADR 0003](0003-cada-proyecto-tiene-su-direccion.md)). Next.js adelanta sus estilos a la carga inicial (9 KB gzip).
 - Trabajo derivado: un enlace que abra la presentación directamente. Hecho en el [ADR 0003](0003-cada-proyecto-tiene-su-direccion.md).
 
+## Nota posterior · 25 de diciembre de 2026
+
+La decisión no cambia, pero sí el contenido: la presentación se explica ahora con [grafos animados](../presentacion-loops-grooves.md#los-grafos). Ya no genera música ni usa Web Audio. Son 53 KB (19 KB gzip) aparte, y sus pruebas comprueban también los grafos.
+
 ## Verificación
 
 - `npm test`: `tests/loops-case.test.cjs` comprueba los datos, la música, el recorrido y el camino del pedido.

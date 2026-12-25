@@ -1,5 +1,6 @@
-/** The route of an order, as recorded in the shop's payment decision. */
+import type { Signal } from "./signal";
 
+/** The route of an order, as recorded in the shop's payment decision. */
 export const stations = [
   { id: "browser", name: "Navegador", icon: null },
   { id: "nextjs", name: "Next.js", icon: "nextjs" },
@@ -7,20 +8,13 @@ export const stations = [
   { id: "stripe", name: "Stripe", icon: "stripe" },
 ] as const;
 
-const BROWSER = 0;
-const NEXT = 1;
-const WORDPRESS = 2;
-const STRIPE = 3;
+type StationId = (typeof stations)[number]["id"];
 
-export interface Leg {
-  from: number;
-  to: number;
-  /** What travels, or what changes when it stays in place. */
+/** What travels, or what changes when it stays in place. */
+export interface Leg extends Signal {
+  from: StationId;
+  to: StationId;
   label: string;
-  /** Passes over the stations in between instead of through them. */
-  over?: boolean;
-  /** The message never arrives. */
-  lost?: boolean;
 }
 
 export interface Ticket {
@@ -41,42 +35,42 @@ export function buildRoute(noticeLost: boolean): RouteStep[] {
   return [
     {
       text: "El navegador dice qué quiere. El precio, ni lo menciona.",
-      legs: [{ from: BROWSER, to: NEXT, label: "Quiero este pack" }],
+      legs: [{ from: "browser", to: "nextjs", label: "Quiero este pack" }],
       ticket: { price: null, status: "Sin crear" },
     },
     {
-      text: "Next.js habla con WordPress. Las claves secretas no llegan nunca al navegador.",
-      legs: [{ from: NEXT, to: WORDPRESS, label: "Pedido" }],
+      text: "Next.js lo lleva a WordPress, con las claves a salvo.",
+      legs: [{ from: "nextjs", to: "wordpress", label: "Pedido" }],
       ticket: { price: null, status: "Sin crear" },
     },
     {
-      text: "WordPress crea el pedido y le pone el precio de su base de datos.",
-      legs: [{ from: WORDPRESS, to: WORDPRESS, label: PRICE }],
+      text: "WordPress crea el pedido y le pone su precio.",
+      legs: [{ from: "wordpress", to: "wordpress", label: PRICE }],
       ticket: { price: PRICE, status: "Pendiente" },
     },
     {
-      text: "Stripe cobra sin salir de la web. La tarjeta no toca nuestros servidores.",
-      legs: [{ from: BROWSER, to: STRIPE, label: "Tarjeta", over: true }],
+      text: "Stripe cobra ahí mismo. La tarjeta no pasa por la tienda.",
+      legs: [{ from: "browser", to: "stripe", label: "Tarjeta" }],
       ticket: { price: PRICE, status: "Pendiente" },
     },
     noticeLost
       ? {
-          text: "El aviso se pierde. WordPress pregunta a Stripe mientras el comprador espera.",
+          text: "El aviso se pierde. WordPress pregunta y Stripe contesta.",
           legs: [
-            { from: STRIPE, to: WORDPRESS, label: "Cobrado", lost: true },
-            { from: WORDPRESS, to: STRIPE, label: "¿Está cobrado?" },
-            { from: STRIPE, to: WORDPRESS, label: "Sí" },
+            { from: "stripe", to: "wordpress", label: "Cobrado", lost: true },
+            { from: "wordpress", to: "stripe", label: "¿Está cobrado?" },
+            { from: "stripe", to: "wordpress", label: "Sí" },
           ],
           ticket: { price: PRICE, status: "Pagado" },
         }
       : {
-          text: "Stripe avisa con un mensaje firmado, y el pedido queda pagado.",
-          legs: [{ from: STRIPE, to: WORDPRESS, label: "Cobrado" }],
+          text: "Stripe avisa con un mensaje firmado: está pagado.",
+          legs: [{ from: "stripe", to: "wordpress", label: "Cobrado" }],
           ticket: { price: PRICE, status: "Pagado" },
         },
     {
-      text: "Descarga al momento y correo en el idioma de la compra. La licencia va dentro del zip.",
-      legs: [{ from: WORDPRESS, to: BROWSER, label: "Descarga", over: true }],
+      text: "Descarga al momento, y un correo en su idioma.",
+      legs: [{ from: "wordpress", to: "browser", label: "Descarga" }],
       ticket: { price: PRICE, status: "Entregado" },
     },
   ];

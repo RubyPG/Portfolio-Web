@@ -1,0 +1,57 @@
+/*
+ * Each graph sets the colours: --string, --string-lit and --string-head.
+ * What moves in every frame has a layer of its own, here and in the graphs:
+ * otherwise the browser paints everything around it again.
+ */
+.strings {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rests path,
+.lits path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rests path {
+  stroke: var(--string);
+  stroke-width: 2.5;
+}
+
+.rests path[data-cut] {
+  stroke-dasharray: 2 9;
+}
+
+.rests path[data-hidden] {
+  stroke: transparent;
+}
+
+.lits path {
+  stroke: var(--string-lit);
+  stroke-width: 3.5;
+}
+
+.heads g {
+  visibility: hidden;
+}
+
+.heads g[data-on] {
+  visibility: visible;
+}
+
+.heads circle {
+  fill: var(--string-head);
+}
+
+.heads circle:first-child {
+  fill: var(--string-lit);
+  opacity: 0.36;
+}

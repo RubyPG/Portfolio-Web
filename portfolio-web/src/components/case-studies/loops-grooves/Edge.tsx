@@ -1,10 +1,10 @@
 "use client";
 
 import { useEntrance } from "./case-motion";
-import { commitLevel, commits } from "./history";
+import { levels } from "./history";
 import styles from "./Edge.module.css";
 
-const bars = commits.slice(-44).map(({ lines }) => commitLevel(lines));
+const bars = levels.slice(-44);
 
 /** The next section arrives as a level meter that fills up from below. */
 export function Edge({ className }: { className?: string }) {

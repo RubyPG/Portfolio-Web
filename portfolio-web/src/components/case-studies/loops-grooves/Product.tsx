@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import {
   prefersReducedMotion,
@@ -10,7 +10,7 @@ import {
 import { Headline } from "./Headline";
 import { Phone } from "./Phone";
 import { SliceImage } from "./SliceImage";
-import { nextTab } from "./tabs";
+import { useTabs } from "./use-tabs";
 import styles from "./Product.module.css";
 
 interface Screen {
@@ -99,9 +99,7 @@ const phoneImage = ({ id }: Screen) =>
 
 export function Product() {
   const section = useRef<HTMLElement>(null);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const strip = useRef<HTMLDivElement>(null);
-  const baseId = useId();
   const [index, setIndex] = useState(0);
   // The screens go by on their own until the visitor decides otherwise.
   const [chosen, setChosen] = useState<boolean>();
@@ -116,7 +114,7 @@ export function Product() {
     setIndex(next);
     // Keep the chosen tab visible inside its own strip on small screens.
     const row = strip.current;
-    const tab = tabs.current[next];
+    const tab = row?.querySelectorAll<HTMLElement>('[role="tab"]')[next];
     if (row && tab && row.scrollWidth > row.clientWidth)
       row.scrollTo({
         left:
@@ -130,13 +128,7 @@ export function Product() {
     setChosen(false);
     show(next);
   };
-  const handleKey = (event: KeyboardEvent) => {
-    const next = nextTab(event.key, index, screens.length);
-    if (next === undefined) return;
-    event.preventDefault();
-    choose(next);
-    tabs.current[next]?.focus({ preventScroll: true });
-  };
+  const { list, tab, panel } = useTabs(index, screens.length, choose);
 
   return (
     <section
@@ -154,11 +146,10 @@ export function Product() {
           wideLines={["Se escucha,", "se compra y", "se descarga."]}
         />
         <div
+          {...list}
           ref={strip}
           className={styles.tabs}
-          role="tablist"
           aria-label="Pantallas del proyecto"
-          onKeyDown={handleKey}
           onFocus={() => setChosen(false)}
         >
           {groups.map((group) => (
@@ -166,24 +157,14 @@ export function Product() {
               <p className={styles.groupName}>{group.name}</p>
               {group.screens.map((screen) => {
                 const position = screens.indexOf(screen);
-                const selected = position === index;
                 return (
                   <button
                     key={screen.id}
-                    ref={(node) => {
-                      tabs.current[position] = node;
-                    }}
-                    id={`${baseId}-${screen.id}`}
                     className={styles.tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    aria-controls={`${baseId}-panel`}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => choose(position)}
+                    {...tab(position)}
                   >
                     {screen.name}
-                    {selected && playing && (
+                    {position === index && playing && (
                       <span
                         className={styles.timer}
                         data-running={inView}
@@ -199,12 +180,7 @@ export function Product() {
           ))}
         </div>
       </div>
-      <div
-        id={`${baseId}-panel`}
-        className={styles.panel}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-${current.id}`}
-      >
+      <div {...panel} className={styles.panel}>
         <div className={styles.stage}>
           <div className={styles.screen}>
             <SliceImage

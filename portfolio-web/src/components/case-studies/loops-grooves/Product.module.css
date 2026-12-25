@@ -206,7 +206,7 @@
     align-items: center;
     gap: clamp(32px, 4cqw, 80px);
     min-height: var(--case-stage);
-    padding: clamp(32px, 6cqh, 72px) var(--case-inset);
+    padding: clamp(24px, 12cqh - 50px, 72px) var(--case-inset);
   }
 
   .side {

@@ -5,12 +5,15 @@ import { assetPath } from "@/lib/asset-path";
 import { useEntrance, useInView } from "./case-motion";
 import { Edge } from "./Edge";
 import { Headline } from "./Headline";
-import { commitLevel, commits } from "./history";
+import { levels } from "./history";
 import styles from "./Credits.module.css";
 
 const credits: { role: string; names: { name: string; icon?: string }[] }[] = [
-  { role: "Producción y diseño", names: [{ name: "Rubén" }] },
-  { role: "Código", names: [{ name: "Claude Code", icon: "claudecode" }] },
+  { role: "Dirección y diseño", names: [{ name: "Rubén" }] },
+  {
+    role: "Código",
+    names: [{ name: "Rubén, con Claude Code", icon: "claudecode" }],
+  },
   {
     role: "Web",
     names: [
@@ -21,10 +24,13 @@ const credits: { role: string; names: { name: string; icon?: string }[] }[] = [
     ],
   },
   {
-    role: "Catálogo y pedidos",
-    names: [{ name: "WordPress", icon: "wordpress" }, { name: "WooCommerce" }],
+    role: "Tienda y cobros",
+    names: [
+      { name: "WordPress", icon: "wordpress" },
+      { name: "WooCommerce" },
+      { name: "Stripe", icon: "stripe" },
+    ],
   },
-  { role: "Cobros", names: [{ name: "Stripe", icon: "stripe" }] },
   {
     role: "Movimiento y sonido",
     names: [{ name: "Anime.js" }, { name: "Web Audio" }],
@@ -56,13 +62,13 @@ function CommitRecord() {
         <div className={styles.disc} data-spinning={spinning}>
           <svg viewBox="-100 -100 200 200">
             <circle r="99.5" className={styles.vinyl} />
-            {commits.map(({ index, lines }) => (
+            {levels.map((level, index) => (
               <line
                 key={index}
                 y1={-36}
-                y2={-(38 + commitLevel(lines) * 57)}
+                y2={-(38 + level * 57)}
                 pathLength={1}
-                transform={`rotate(${((index * 360) / commits.length).toFixed(2)})`}
+                transform={`rotate(${((index * 360) / levels.length).toFixed(2)})`}
               />
             ))}
             <circle r="29" className={styles.label} />

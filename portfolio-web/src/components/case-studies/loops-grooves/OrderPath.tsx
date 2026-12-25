@@ -1,138 +1,114 @@
 "use client";
 
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useRef, type CSSProperties } from "react";
 import { assetPath } from "@/lib/asset-path";
-import { loadedMotion } from "@/lib/motion";
-import { useInView, useReducedMotion } from "./case-motion";
 import { Headline } from "./Headline";
-import { buildRoute, stations, type Leg } from "./order-route";
+import { buildRoute, stations } from "./order-route";
+import { PlayButton } from "./PlayButton";
+import {
+  compose,
+  over,
+  poseAt,
+  spanOf,
+  straight,
+  travel,
+  type Score,
+} from "./signal";
+import { Strings, type StringLink } from "./Strings";
+import { useScores } from "./use-scores";
 import styles from "./OrderPath.module.css";
 
-const LEG = 820;
-const PAUSE = 1500;
 /** With Stripe's notice, and without it. */
 const routes = [buildRoute(false), buildRoute(true)];
-const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const scores = routes.map((route) =>
+  compose(
+    route.map(({ legs }) => legs),
+    { chord: true },
+  ),
+);
+/** The step in which Stripe's notice may be lost. */
+const NOTICE = 4;
 
-/** Point of a leg on the rail; long trips curve over the stations. */
-function pointOn(leg: Leg, progress: number, unit: number) {
-  const from = (leg.from + 0.5) * unit;
-  const to = (leg.to + 0.5) * unit;
-  // A lost message stops halfway and drops.
-  const travel = leg.lost ? Math.min(progress / 0.6, 1) * 0.5 : progress;
-  const drop = leg.lost ? Math.max(0, (progress - 0.6) / 0.4) : 0;
-  const rise = leg.over ? 78 : 0;
-  return {
-    x: from + (to - from) * travel,
-    y: -rise * 4 * travel * (1 - travel) + drop ** 2 * 44,
-    opacity: 1 - drop,
-  };
-}
+const RISE = 78;
+/** Trips that skip a station go over the rail, and only show when made. */
+const skips = [
+  ["browser", "stripe"],
+  ["wordpress", "browser"],
+].map<StringLink>(([from, to]) => ({
+  from,
+  to,
+  hidden: true,
+  curve: (a, b) => over(a, b, RISE),
+}));
+const links: StringLink[] = [
+  ...stations.slice(1).map(({ id }, index) => ({
+    from: stations[index].id,
+    to: id,
+    curve: straight,
+  })),
+  ...skips,
+];
+const placeOf = (station: string) =>
+  ((stations.findIndex(({ id }) => id === station) + 0.5) * 100) /
+  stations.length;
 
 export function OrderPath() {
-  const section = useRef<HTMLElement>(null);
-  const map = useRef<HTMLDivElement>(null);
   const token = useRef<HTMLSpanElement>(null);
-  const trail = useRef<SVGPathElement>(null);
-  // Without motion every step is shown at its destination.
-  const [moves] = useState(() => loadedMotion() !== null);
-  const animated = !useReducedMotion() && moves;
-  const [noticeLost, setNoticeLost] = useState(false);
-  const [step, setStep] = useState(animated ? 0 : 5);
-  const [arrived, setArrived] = useState(!animated);
-  const [auto, setAuto] = useState(true);
-  // The first trip waits for the section to be on screen.
-  const [started, setStarted] = useState(false);
-  const inView = useInView(section, "-22% 0px -30% 0px");
-  if (inView && !started) setStarted(true);
-  const route = routes[Number(noticeLost)];
-  const other = routes[Number(!noticeLost)];
-  // The ticket only learns what the last finished step has settled.
-  const settled = arrived ? route[step] : route[step - 1];
-  const holder = route[step].legs[route[step].legs.length - 1].to;
-
-  useLayoutEffect(() => {
-    const host = map.current;
+  /** What travels goes along with its signal, in hundredths of the map. */
+  const paintToken = (score: Score, elapsed: number) => {
     const badge = token.current;
-    const path = trail.current;
-    if (!host || !badge || !path) return;
-    const { legs } = routes[Number(noticeLost)][step];
-    const clock = { value: arrived ? legs.length : 0 };
-    let unit = host.clientWidth / stations.length;
-    const paint = () => {
-      const index = Math.min(legs.length - 1, Math.floor(clock.value));
-      const leg = legs[index];
-      const progress = inOut(Math.min(1, clock.value - index));
-      const { x, y, opacity } = pointOn(leg, progress, unit);
-      if (badge.textContent !== leg.label) badge.textContent = leg.label;
-      const stays = leg.from === leg.to;
-      const pulse = stays ? 1 + 0.22 * Math.sin(Math.PI * progress) : 1;
-      badge.style.opacity = String(opacity);
-      badge.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${pulse})`;
-      const line = Array.from({ length: 25 }, (_, i) => {
-        const point = pointOn(leg, (progress * i) / 24, unit);
-        return `${point.x.toFixed(1)} ${Math.min(0, point.y).toFixed(1)}`;
-      });
-      path.setAttribute("d", stays ? "" : `M${line.join("L")}`);
-    };
-    paint();
-    const resize = new ResizeObserver(() => {
-      unit = host.clientWidth / stations.length;
-      paint();
+    if (!badge) return;
+    const beat =
+      score.beats.findLast(({ start }) => start <= elapsed) ?? score.beats[0];
+    const { from, to, label = "" } = beat;
+    const time = (elapsed - beat.start) / (beat.end - beat.start);
+    const { reach, drop } = travel({
+      head: 0,
+      ...(from === to ? undefined : poseAt(score, beat, elapsed)),
     });
-    resize.observe(host);
-    const trip =
-      started && !arrived
-        ? loadedMotion()?.animate(clock, {
-            value: legs.length,
-            duration: legs.length * LEG,
-            ease: "linear",
-            onUpdate: paint,
-            onComplete: () => setArrived(true),
-          })
-        : undefined;
-    return () => {
-      resize.disconnect();
-      trip?.cancel();
-    };
-  }, [step, noticeLost, arrived, started]);
-
-  useEffect(() => {
-    if (!animated || !auto || !arrived || !inView) return;
-    if (step === route.length - 1) return;
-    const timer = setTimeout(() => {
-      setArrived(false);
-      setStep(step + 1);
-    }, PAUSE);
-    return () => clearTimeout(timer);
-  }, [animated, auto, arrived, inView, step, route.length]);
-
-  const go = (next: number, keepGoing: boolean) => {
-    setStarted(true);
-    setAuto(keepGoing);
-    setArrived(!animated);
-    setStep(next);
+    const skip = skips.some((link) => link.from === from && link.to === to);
+    const x = placeOf(from) + (placeOf(to) - placeOf(from)) * reach;
+    const y = drop ** 2 * 44 - (skip ? RISE * 4 * reach * (1 - reach) : 0);
+    const pulse =
+      from === to && time > 0 && time < 1 ? Math.sin(Math.PI * time) : 0;
+    if (badge.textContent !== label) badge.textContent = label;
+    badge.style.opacity = String(1 - drop);
+    // At the first and last stations it stops short of the screen's edge.
+    badge.style.transform = `translate(clamp(50% - 12px, ${x.toFixed(2)}cqw, 100cqw + 12px - 50%), ${y.toFixed(1)}px) translate(-50%, -50%) scale(${1 + 0.24 * pulse})`;
   };
+  const {
+    map,
+    strings,
+    index: variant,
+    started,
+    finished,
+    state,
+    animated,
+    choose,
+    toggle,
+  } = useScores(scores, { once: true, onPaint: paintToken });
+
+  const { beats } = scores[variant];
+  const route = routes[variant];
+  const other = routes[1 - variant];
+  const step = beats[Math.max(1, started) - 1].step;
+  // The ticket only learns what the steps already complete have settled.
+  const pending = beats[finished]?.step ?? route.length;
+  const { price, status } = route[pending - 1]?.ticket ?? {};
+  const holder = started === finished ? beats[finished - 1]?.to : undefined;
 
   return (
     <section
-      ref={section}
       className={styles.order}
       aria-labelledby="lng-order"
       data-case-section="pedido"
-      data-tour="13500"
+      data-tour="14500"
     >
       <Headline
         id="lng-order"
         className={styles.title}
         lines={["El precio", "nunca lo dice", "el navegador."]}
-        wideLines={["El precio nunca", "lo dice el navegador."]}
+        wideLines={["El precio nunca lo dice el navegador."]}
       />
       <div className={styles.ticket} aria-hidden="true">
         <p className={styles.product}>
@@ -140,23 +116,22 @@ export function OrderPath() {
           <span>Licencia libre de royalties</span>
         </p>
         <dl>
-          <div data-known={Boolean(settled?.ticket.price)}>
+          <div data-known={Boolean(price)}>
             <dt>Precio</dt>
-            <dd>{settled?.ticket.price ?? "Sin precio"}</dd>
+            <dd>{price ?? "Sin precio"}</dd>
           </div>
-          <div data-known={settled?.ticket.status === "Entregado"}>
+          <div data-known={status === "Entregado"}>
             <dt>Estado</dt>
-            <dd>{settled?.ticket.status ?? "Sin crear"}</dd>
+            <dd>{status ?? "Sin crear"}</dd>
           </div>
         </dl>
       </div>
       <div ref={map} className={styles.map} aria-hidden="true">
-        <svg className={styles.trail}>
-          <path ref={trail} />
-        </svg>
+        <Strings ref={strings} links={links} />
         <ol className={styles.stations}>
-          {stations.map(({ id, name, icon }, index) => (
-            <li key={id} data-holding={arrived && holder === index}>
+          {stations.map(({ id, name, icon }) => (
+            <li key={id} data-holding={holder === id}>
+              <span className={styles.post} data-node={id} />
               {icon ? (
                 <span
                   className={styles.icon}
@@ -185,7 +160,10 @@ export function OrderPath() {
               type="button"
               aria-current={index === step ? "step" : undefined}
               data-done={index < step || undefined}
-              onClick={() => go(index, false)}
+              onClick={() => {
+                const { from, to } = spanOf(scores[variant], index);
+                choose(variant, from, to);
+              }}
             >
               <span className={styles.number}>{index + 1}</span>
               <span className={styles.text}>
@@ -201,21 +179,20 @@ export function OrderPath() {
           type="button"
           className={styles.switch}
           role="switch"
-          aria-checked={noticeLost}
+          aria-checked={variant === 1}
           onClick={() => {
-            setNoticeLost(!noticeLost);
-            go(4, true);
+            const { from, to } = spanOf(scores[1 - variant], NOTICE);
+            choose(1 - variant, from, animated ? undefined : to);
           }}
         >
           <span className={styles.track} aria-hidden="true" />
           Perder el aviso de Stripe
         </button>
         <p>
-          Pasó de verdad. El 21 de diciembre hice la primera compra con dinero
-          real: Stripe cobró y el pedido se quedó pendiente, porque el aviso iba
-          a una dirección que ya no existía. Esa misma noche WordPress empezó a
-          preguntar.
+          Un cobro no puede depender de un solo mensaje. Piérdelo y mira cómo el
+          pedido sigue adelante.
         </p>
+        {animated && <PlayButton state={state} onToggle={toggle} />}
       </div>
     </section>
   );

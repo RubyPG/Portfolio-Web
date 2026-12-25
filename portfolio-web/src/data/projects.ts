@@ -68,7 +68,7 @@ const projectDefinitions: Project[] = [
     share: {
       title: "Loops n’ Grooves: una tienda rehecha en 12 días",
       description:
-        "Qué hace la tienda, cómo trabajo con Claude y qué decisiones son mías. Con la música de sus 176 commits.",
+        "Cómo funciona por dentro una tienda de música, explicado con grafos animados: una compra, el panel y cómo trabajo con Claude.",
       image: {
         url: "/media/projects/loops-grooves/caso/compartir.jpg",
         width: 1200,

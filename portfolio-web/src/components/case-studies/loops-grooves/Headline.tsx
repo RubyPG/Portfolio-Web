@@ -12,6 +12,14 @@ interface HeadlineProps {
   level?: 3 | 4;
 }
 
+/** The font has no capital-height form of the opening question mark. */
+export const Capitals = ({ children }: { children: string }) => (
+  <>
+    {children.startsWith("¿") && <span className={styles.raised}>¿</span>}
+    {children.replace("¿", "")}
+  </>
+);
+
 /** A title whose lines rise out of their own baseline when it is reached. */
 export function Headline({
   id,
@@ -41,9 +49,7 @@ export function Headline({
       {group.map((line) => (
         <span key={line} className={styles.line}>
           <span className={styles.inner} data-line>
-            {/* The font has no capital-height form of this mark. */}
-            {line.startsWith("¿") && <span className={styles.raised}>¿</span>}
-            {line.replace("¿", "")}{" "}
+            <Capitals>{line}</Capitals>{" "}
           </span>
         </span>
       ))}

@@ -25,45 +25,24 @@ function load(name, dependencies = {}, from = folder) {
   return loaded.exports;
 }
 
-const history = load("history");
-const beat = load("commit-beat", { "./history": history });
+const { levels } = load("history");
+const signal = load("signal");
 const route = load("order-route");
+const system = load("system", { "./signal": signal });
+const panel = load("panel");
+const method = load("method", { "./signal": signal });
 const tour = load("tour");
 const { nextTab } = load("tabs");
 
-test("The history holds the 176 commits in order, each one in a known track", () => {
-  const { commits, days, tracks, totalSteps, commitLevel, commitStep } =
-    history;
-  assert.equal(commits.length, 176);
-  const known = new Set(tracks.map(({ id }) => id));
-  let previous = "";
-  for (const { day, time, track, lines, text } of commits) {
-    const stamp = `${day} ${time}`;
-    assert.match(stamp, /^\d\d \d\d:\d\d$/);
-    assert.ok(stamp >= previous, `${stamp} comes after ${previous}`);
-    previous = stamp;
-    assert.ok(known.has(track), track);
-    assert.ok(Number.isInteger(lines) && lines >= 0);
-    assert.ok(text.length > 0);
-    assert.ok(commitLevel(lines) > 0 && commitLevel(lines) <= 1);
-  }
-  assert.deepEqual(
-    days.map(({ day }) => day),
-    [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+test("The wave has a bar for each commit, and every text tells the same figures", () => {
+  assert.equal(levels.length, 176);
+  assert.equal(Math.max(...levels), 1);
+  for (const level of levels) assert.ok(level > 0 && level <= 1);
+  const opening = fs.readFileSync(
+    path.join(__dirname, "..", folder, "Opening.tsx"),
+    "utf8",
   );
-  assert.equal(days.filter(({ commits: own }) => own.length).length, 9);
-  // The page also says how many commits there were on the 18th.
-  assert.equal(days.find(({ day }) => day === 18).commits.length, 23);
-  let step = -1;
-  for (const day of days)
-    for (const commit of day.commits) {
-      assert.ok(commitStep(commit, day) > step);
-      step = commitStep(commit, day);
-    }
-  assert.ok(step < totalSteps);
-});
-
-test("The shared link tells the same figures as the presentation", () => {
+  assert.ok(opening.includes(`${levels.length} commits en 12 días`));
   const { projects, projectTitle } = load(
     "projects",
     {
@@ -73,40 +52,270 @@ test("The shared link tells the same figures as the presentation", () => {
     "src/data",
   );
   const project = projects.find(({ slug }) => slug === "loops-grooves");
-  const { title, description } = project.share;
-  assert.ok(title.includes(`${history.days.length} días`), title);
-  assert.ok(
-    description.includes(`${history.commits.length} commits`),
-    description,
-  );
-  assert.equal(projectTitle(project), `${title} · RubenPG`);
+  assert.ok(project.share.title.includes("12 días"), project.share.title);
+  assert.equal(projectTitle(project), `${project.share.title} · RubenPG`);
 });
 
-test("The beat plays every commit on its day and ends on a chord", () => {
-  const notes = beat.composeBeat();
-  const { days, totalSteps } = history;
-  for (let i = 1; i < notes.length; i++)
-    assert.ok(notes[i].step >= notes[i - 1].step);
-  for (const { step, gain, pitches } of notes) {
-    assert.ok(step >= 0 && step <= totalSteps);
-    assert.ok(gain > 0 && gain <= 1);
-    for (const pitch of pitches) assert.ok(pitch > 40 && pitch < 2000);
+test("A string only swings behind the signal, and its ends never move", () => {
+  const length = 300;
+  for (let head = 0; head <= 4; head += 0.05) {
+    assert.ok(Math.abs(signal.swing(0, head, length)) < 1e-9);
+    assert.ok(Math.abs(signal.swing(1, head, length)) < 1e-9);
+    for (let place = 0; place <= 1; place += 0.05)
+      if (place >= head) assert.equal(signal.swing(place, head, length), 0);
   }
-  for (const { start, steps, commits } of days) {
-    const own = notes.filter(
-      ({ step }) => step >= start && step < start + steps,
-    );
-    if (!commits.length) assert.equal(own.length, 0, "quiet days stay quiet");
-    else assert.ok(own.some(({ voice }) => voice !== "kick"));
-  }
-  assert.deepEqual(
-    notes.filter(({ step }) => step === totalSteps).map(({ voice }) => voice),
-    ["kick", "bass", "chord"],
+  for (const seconds of [0, 0.2, 1])
+    for (const end of [0, 1])
+      assert.ok(Math.abs(signal.ring(end, seconds)) < 1e-9);
+
+  const line = signal.measure(
+    signal.straight({ x: 0, y: 0 }, { x: length, y: 0 }),
   );
-  assert.deepEqual(beat.composeBeat(), notes, "it always sounds the same");
+  assert.ok(Math.abs(line.length - length) < 0.01);
+  assert.equal(signal.isSettled({ head: 1 }, line), false);
+  assert.equal(signal.isSettled({ head: 3 }, line), true);
+  assert.equal(signal.isSettled({ head: 3, chord: 0.5 }, line), false);
+  assert.notEqual(signal.trace(line, { head: 0.7 }), signal.trace(line));
+  // Settled, it draws the string at rest whatever it was doing.
+  const still = signal.settle({ head: 0.4, reverse: true, chord: 0.1 });
+  assert.equal(signal.isSettled(still, line), true);
+  assert.equal(signal.settle(undefined), undefined);
+  // It counts as still only when no movement can be seen any more.
+  for (let head = 1; head < 5; head += 0.02)
+    if (signal.isSettled({ head }, line))
+      for (let place = 0; place <= 1; place += 0.02)
+        assert.ok(Math.abs(signal.swing(place, head, length)) < 0.25);
+  for (let place = 0; place <= 1; place += 0.02)
+    assert.ok(Math.abs(signal.ring(place, 1.6)) < 0.25);
+});
+
+test("Curves join their two ends, and the loop goes the shorter way round", () => {
+  const near = (point, x, y) =>
+    assert.ok(Math.hypot(point.x - x, point.y - y) < 1e-6);
+  const west = { x: 16, y: 50 };
+  const north = { x: 50, y: 16 };
+  for (const curve of [
+    signal.straight(west, north),
+    signal.over(west, north, 20),
+    signal.arc({ x: 50, y: 50 }, west, north),
+    signal.cable(west, north, "x"),
+    signal.cable(west, north, "y"),
+  ]) {
+    near(curve(0), west.x, west.y);
+    near(curve(1), north.x, north.y);
+  }
+  const loop = signal.measure(signal.arc({ x: 50, y: 50 }, west, north));
+  assert.ok(Math.abs(loop.length - (34 * Math.PI) / 2) < 0.1, "a quarter");
+});
+
+// With more than some fifty, Chrome on Windows stops drawing them in the GPU.
+test("A string is drawn with a few curves, and they stay on it", () => {
+  const start = { x: 0, y: 0 };
+  const lines = [
+    signal.straight(start, { x: 120, y: 0 }),
+    signal.arc({ x: 300, y: 0 }, start, { x: 300, y: -300 }),
+    signal.cable(start, { x: 900, y: 240 }, "y"),
+  ].map(signal.measure);
+  const poses = [
+    undefined,
+    { head: 1.3, chord: 0.07 },
+    { head: 4, chord: 0.3 },
+  ];
+  for (let head = 0.1; head < 2; head += 0.15)
+    poses.push({ head }, { head, reverse: true });
+  for (const line of lines)
+    for (const pose of poses) {
+      const [x, y, ...rest] = signal
+        .trace(line, pose)
+        .match(/-?[\d.]+/g)
+        .map(Number);
+      const shape = Array.from({ length: 1501 }, (_, index) =>
+        signal.placeOn(line, index / 1500, pose),
+      );
+      assert.ok(rest.length / 4 <= 33, `${rest.length / 4} curves`);
+      let from = { x, y };
+      for (let i = 0; i < rest.length; i += 4) {
+        const bend = { x: rest[i], y: rest[i + 1] };
+        const to = { x: rest[i + 2], y: rest[i + 3] };
+        for (const part of [0.25, 0.5, 0.75]) {
+          const point = signal.straight(
+            signal.straight(from, bend)(part),
+            signal.straight(bend, to)(part),
+          )(part);
+          const away = Math.min(
+            ...shape.map((at) => Math.hypot(at.x - point.x, at.y - point.y)),
+          );
+          assert.ok(away < 1, `${away} px away from the string`);
+        }
+        from = to;
+      }
+    }
+});
+
+test("Signals play one after another, with time to read each step", () => {
+  const score = signal.compose(
+    [
+      [
+        { from: "a", to: "b" },
+        { from: "b", to: "c" },
+      ],
+      [{ from: "c", to: "b", lost: true }],
+    ],
+    { reading: 1000, chord: true },
+  );
+  const [first, second, third] = score.beats;
+  assert.deepEqual(
+    score.beats.map(({ step }) => step),
+    [0, 0, 1],
+  );
+  assert.equal(second.start, first.end);
+  assert.equal(third.start, second.end + 1000);
+  assert.ok(score.chord > third.end);
+  // There is time for the last chord to fade away.
+  assert.ok(score.duration - score.chord >= 1600);
+  // One step alone never lets the next one start.
+  assert.deepEqual(signal.spanOf(score, 0), {
+    from: first.start,
+    to: third.start - 1,
+  });
+  assert.deepEqual(signal.spanOf(score, 1), {
+    from: third.start,
+    to: score.duration,
+  });
+
+  const link = { from: "b", to: "c" };
+  assert.equal(signal.poseAt(score, link, second.start - 1), undefined);
+  const going = signal.poseAt(score, link, (second.start + second.end) / 2);
+  assert.ok(going.head > 0.4 && going.head < 0.6);
+  assert.equal(going.reverse, false);
+  const back = signal.poseAt(score, link, third.start + 1);
+  assert.equal(back.reverse, true);
+  assert.equal(back.lost, true);
+
+  assert.equal(signal.reachedAt(score, "a", 0), undefined);
+  assert.equal(signal.reachedAt(score, "a", first.start), first.start);
+  assert.equal(signal.reachedAt(score, "b", first.end - 1), undefined);
+  // What is lost on the way does not reach anybody.
+  assert.equal(signal.reachedAt(score, "b", third.end), first.end);
+});
+
+test("What travels falls halfway when it is lost, and arrives when it is not", () => {
+  assert.deepEqual(signal.travel({ head: 0.5 }), { reach: 0.5, drop: 0 });
+  assert.deepEqual(signal.travel({ head: 7 }), { reach: 1, drop: 0 });
+  assert.deepEqual(signal.travel({ head: 0.6, lost: true }), {
+    reach: 0.5,
+    drop: 0,
+  });
+  assert.deepEqual(signal.travel({ head: 7, lost: true }), {
+    reach: 0.5,
+    drop: 1,
+  });
+});
+
+test("Every signal of the shop goes along strings that exist, without jumping", () => {
+  const { connections, nodes, stories, scores } = system;
+  const joined = (a, b) =>
+    connections.some(
+      ({ from, to }) => (from === a && to === b) || (from === b && to === a),
+    );
+  const ids = new Set(nodes.map(({ id }) => id));
+  for (const { from, to } of connections)
+    assert.ok(ids.has(from) && ids.has(to));
+  assert.equal(scores.length, stories.length);
+  for (const { id, steps } of stories)
+    for (const { signals, text } of steps) {
+      assert.ok(signals.length > 0, text);
+      signals.forEach(({ from, to, label }, index) => {
+        assert.ok(joined(from, to), `${id}: ${from} → ${to}`);
+        assert.ok(label.length > 0 && label.length <= 11, label);
+        if (index) assert.equal(from, signals[index - 1].to, text);
+      });
+    }
+});
+
+test("A purchase goes all the way round the loop and back to the client", () => {
+  const { connections, stories } = system;
+  const trips = stories
+    .find(({ id }) => id === "compra")
+    .steps.flatMap(({ signals }) => signals);
+  assert.equal(trips[0].from, "client");
+  assert.equal(trips.at(-1).to, "client");
+  for (const { from, to } of connections.slice(0, 4))
+    assert.ok(trips.some((trip) => trip.from === from && trip.to === to));
+  // The price is always the shop's: it never leaves from the client.
+  for (const { steps } of stories)
+    for (const { signals } of steps)
+      for (const { from, label } of signals)
+        if (from === "client") assert.doesNotMatch(label, /€/);
+});
+
+test("With WordPress down, the catalogue does not ask it for anything", () => {
+  const { steps, outage } = system.stories.find(({ id }) => id === "caida");
+  assert.equal(steps[0].signals[0].lost, true);
+  const meanwhile = steps
+    .slice(0, outage.until)
+    .flatMap(({ signals }) => signals)
+    .filter(({ lost }) => !lost);
+  assert.ok(meanwhile.length > 0);
+  for (const { from, to } of meanwhile)
+    assert.ok(from !== outage.node && to !== outage.node);
+  assert.ok(steps[outage.until].signals.some(({ to }) => to === outage.node));
+});
+
+test("Every section of the panel is plugged in, and nothing is left loose", () => {
+  const { channels, outputs, cables, scores } = panel;
+  const known = new Set(outputs.map(({ id }) => id));
+  assert.equal(new Set(channels.map(({ id }) => id)).size, channels.length);
+  for (const { id, moves } of channels) {
+    assert.ok(moves.length > 0, id);
+    for (const output of moves) assert.ok(known.has(output), output);
+  }
+  for (const id of known)
+    assert.ok(
+      cables.some(({ to }) => to === id),
+      id,
+    );
+  channels.forEach(({ id, moves, listens }, index) => {
+    const { beats, duration } = scores[index];
+    assert.equal(beats.length, moves.length);
+    for (const { from, to, end } of beats) {
+      assert.equal(listens ? to : from, id);
+      assert.ok(end < duration);
+    }
+  });
+});
+
+test("What the cables show is also said in words", () => {
+  const { channels, outputs, inWords } = panel;
+  const say = (id) => inWords(channels.find((channel) => channel.id === id));
+  assert.equal(say("productos"), "Mueve: Catálogo y Descargas.");
+  assert.equal(say("estadisticas"), "Escucha: Cobros.");
+  for (const channel of channels)
+    for (const { id, name } of outputs)
+      assert.equal(
+        inWords(channel).includes(name),
+        channel.moves.includes(id),
+        channel.name,
+      );
+});
+
+test("A change starts and ends with Rubén, and what fails is done again", () => {
+  const { takes, passes, score } = method;
+  assert.equal(takes[0].who, "ruben");
+  assert.equal(takes.at(-1).who, "ruben");
+  const trips = score.beats.map(({ from, to }) => `${from} ${to}`);
+  for (const { from, to } of passes) assert.ok(trips.includes(`${from} ${to}`));
+  score.beats.forEach(({ from }, index) => {
+    if (index) assert.equal(from, score.beats[index - 1].to);
+  });
+  const refused = trips.indexOf("prueba programa");
+  assert.ok(refused > 0);
+  assert.ok(trips.lastIndexOf("programa prueba") > refused);
+  assert.equal(trips.at(-1), "prueba apruebo");
 });
 
 test("The browser never sends the price, with or without Stripe's notice", () => {
+  const known = route.stations.map(({ id }) => id);
   for (const lost of [false, true]) {
     const steps = route.buildRoute(lost);
     assert.equal(steps.length, 6);
@@ -114,13 +323,14 @@ test("The browser never sends the price, with or without Stripe's notice", () =>
     // WordPress sets it by itself, once the order has reached it.
     assert.equal(priced, 2);
     assert.deepEqual(
-      steps[priced].legs.map(({ from, to }) => route.stations[from].id + to),
-      ["wordpress2"],
+      steps[priced].legs.map(({ from, to }) => [from, to]),
+      [["wordpress", "wordpress"]],
     );
     for (const { legs } of steps)
-      for (const { from, label } of legs)
-        if (route.stations[from].id === "browser")
-          assert.doesNotMatch(label, /€/);
+      for (const { from, to, label } of legs) {
+        assert.ok(known.includes(from) && known.includes(to));
+        if (from === "browser") assert.doesNotMatch(label, /€/);
+      }
     assert.deepEqual(
       steps.map(({ ticket }) => ticket.status),
       [

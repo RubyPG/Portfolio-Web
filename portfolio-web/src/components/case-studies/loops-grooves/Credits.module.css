@@ -142,7 +142,7 @@
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
     align-items: center;
     gap: clamp(32px, 5cqw, 96px);
-    padding-block: clamp(20px, 3cqh, 40px) clamp(32px, 6cqh, 80px);
+    padding-block: clamp(12px, 3cqh, 40px) clamp(16px, 12cqh - 56px, 80px);
   }
 
   .record {
@@ -154,12 +154,12 @@
   }
 
   .title {
-    font-size: min(8.4cqw, 15.5cqh);
+    font-size: min(8.4cqw, 21cqh - 46px);
   }
 
   .list > div {
-    grid-template-columns: 11.5rem minmax(0, 1fr);
-    padding: clamp(5px, 1cqh, 11px) 0;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    padding: clamp(5px, 1.6cqh - 5px, 11px) 0;
   }
 }
 

@@ -2,7 +2,6 @@ import { Credits } from "./Credits";
 import { Decisions } from "./Decisions";
 import { Edge } from "./Edge";
 import styles from "./Producer.module.css";
-import { YearBefore } from "./YearBefore";
 
 /** Rubén's own part, in the colours of the portfolio instead of the shop's. */
 export function Producer({ onContact }: { onContact?: () => void }) {
@@ -15,7 +14,6 @@ export function Producer({ onContact }: { onContact?: () => void }) {
       <Edge className={styles.edge} />
       <div className={styles.paper}>
         <Decisions />
-        <YearBefore />
       </div>
       <Credits onContact={onContact} />
     </section>
