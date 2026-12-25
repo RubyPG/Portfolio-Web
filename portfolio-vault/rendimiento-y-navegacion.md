@@ -22,14 +22,36 @@ Con Chrome en Windows, la portada se quedaba congelada entre 1,5 y 5 s justo al 
 | 1366 × 700 | 1,5–4,6 s | 37–49 ms |
 | 1440 × 900 | 1,9–2,6 s | 44–46 ms |
 | Móvil simulado, 390 × 844 | 2,0–4,3 s | 39–46 ms |
-| Movimiento reducido, 1440 × 900 | 1,8–2,5 s | 154–192 ms, del terreno y la hidratación |
+| Movimiento reducido, 1440 × 900 | 1,8–2,5 s | 154–192 ms, de la hidratación y del [terreno, ya resuelto](#el-terreno) |
 | Segunda visita | 270–393 ms | 22–27 ms |
 
 Chrome headless en Windows con gráfica integrada Intel (Direct3D 11), exportación estática y un perfil nuevo en cada primera visita. Son datos de un solo equipo. En 10 visitas a 1366 × 700, ninguna llamada de estos shaders detiene la página 2 ms o más; antes, 2,1–2,2 s.
 
 - **Mismo aspecto:** el shader anterior y el nuevo pintan 72 imágenes idénticas byte a byte en cada uno de los cuatro motores probados (Direct3D 11, OpenGL, Vulkan y por software). Las capturas de la portada difieren lo mismo que dos capturas de la versión anterior entre sí. Entrada del Hero, ida y vuelta a Proyectos, menú, ficha y movimiento reducido, comprobados sin cambios y sin avisos en consola. Duraciones y curvas no cambian. JS inicial: +1,3 KB (+0,4 KB gzip).
 - **Pruebas:** `tests/deferred-program.test.cjs` monta los dos motores con OGL real sobre una GPU simulada y falla si alguien hace una pregunta que bloquea mientras se compila.
-- **Pendiente:** el terreno (`topography-engine.js`) todavía pregunta por sus tres programas al enlazarlos: un salto de unos 130–190 ms, bajo la pantalla de carga o, con movimiento reducido, justo después. Falta probar en un móvil real, en Safari y en Firefox.
+- **Pendiente:** falta probar en un móvil real, en Safari y en Firefox.
+
+### El terreno
+
+El terreno (`topography-engine.js`) detenía la página dos veces en la primera visita. La segunda no se conocía.
+
+- **Al prepararse:** preguntaba por cada shader y cada programa nada más enviarlos. Ahora los envía juntos y consulta cada 50 ms el mismo aviso que las ondas. El SVG sigue puesto hasta que está listo. Si para entonces ya se ve Proyectos, toma el progreso y la actividad de ese momento.
+- **En la primera ida a Proyectos:** el shader del relieve llenaba dos texturas a la vez. Chrome en Windows lo compilaba de nuevo al dibujarlo por primera vez. Ahora llena una textura por pasada, con la misma fórmula. La GPU tarda 0,33 ms por relieve en vez de 0,19.
+- **Ondas con movimiento reducido:** el bloqueo del terreno tapaba otro. El controlador de la gráfica sigue trabajando un momento después de que Chrome dé los shaders por listos, y dibujar antes detenía la página entre 250 y 290 ms. Las ondas esperan ahora 250 ms más: con movimiento reducido aparecen unos 0,3 s más tarde y, con movimiento normal, la espera queda bajo la pantalla de carga.
+- **En pausa o en una pestaña oculta:** si el terreno termina con el menú o una ficha abiertos, pinta un fotograma; si la pestaña está oculta, lo pinta al volver. Así no queda un hueco.
+
+| Primera visita | Página detenida al prepararse: antes | Después | Mayor salto en la primera ida a Proyectos: antes | Después |
+| --- | --- | --- | --- | --- |
+| 1366 × 700 | 145–191 ms | 16–31 ms | 137–146 ms | 27–37 ms |
+| 1440 × 900 | 165–245 ms | 9–15 ms | 155–171 ms | 29–31 ms |
+| Móvil simulado, 390 × 844 | 155–163 ms | 17–21 ms | 138–142 ms | 31–38 ms |
+| Movimiento reducido, los tres tamaños | 122–160 ms | 5–42 ms | no se dibuja | no se dibuja |
+
+Mismo equipo y mismo método que arriba: 18 visitas antes y 26 después, alternadas y con un perfil nuevo en cada una. El terreno ya no causa ningún fotograma de más de 50 ms. En una visita a 1366 × 700 la ida tuvo además saltos sueltos de hasta 108 ms, sin trabajo del terreno en la página, que no se repitieron. Bajo la pantalla de carga queda el salto del arranque, que no es del terreno.
+
+- **Mismo aspecto:** con el mismo reloj y el mismo cursor, el motor anterior y el nuevo pintan imágenes idénticas byte a byte en Direct3D 11 (escritorio y móvil simulado), Vulkan y por software. Transición de ida y vuelta, menú, ficha y movimiento reducido, sin cambios ni avisos en consola.
+- **Si algo falla:** sin WebGL o con un shader defectuoso se queda el SVG; al perder el contexto vuelve el SVG y el terreno se prepara otra vez. En un navegador sin el aviso pregunta a los 50 ms y espera lo que falte, como antes. Comprobado en Chrome: igual que la versión anterior.
+- **Pruebas:** `tests/topography-lifecycle.test.cjs` falla si alguien pregunta por un shader que aún compila, si se pierde el progreso o la actividad, si queda un hueco o si un shader vuelve a llenar dos texturas.
 
 ## Tirón de Mi stack → Sobre mí · 24 de diciembre de 2026
 

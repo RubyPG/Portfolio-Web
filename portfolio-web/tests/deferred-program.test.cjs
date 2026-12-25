@@ -277,6 +277,8 @@ test("PatternWaves compiles under the loader without freezing the page", async (
   assert.deepEqual(gpu.waits, []);
   assert.equal("patternReady" in page.container.dataset, false);
   gpu.compiling = false;
+  for (let i = 0; i < 5; i++) page.step();
+  assert.equal(gpu.draws, 0, "the graphics driver still needs a moment");
   page.step();
   assert.equal(gpu.draws, 2, "field and marks");
   assert.equal("patternReady" in page.container.dataset, true);

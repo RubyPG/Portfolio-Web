@@ -109,18 +109,20 @@ ${COMMON}
 uniform ivec2 uBase;
 uniform float uCell;
 uniform float uDetail;
-layout(location = 0) out vec4 outField;
-layout(location = 1) out vec4 outHeight;
+uniform float uHeights;
+out vec4 outColor;
 
 void main() {
   vec2 t = vec2(uBase + ivec2(gl_FragCoord.xy)) * uCell;
   vec4 carved = sculpted(t);
   float ring = swell(t);
   float ground = relief(t) + carved.r + ring * 0.14;
-  vec2 dp = t * uFrequency * 5.0 + vec2(13.1, 4.7);
-  float fine = noise(dp) * 0.6 + noise(octave(dp, vec2(2.3, 6.1))) * 0.3;
-  outField = vec4(carved.g, ring, ground, carved.r);
-  outHeight = vec4(ground + uDetail * 0.1 * fine, 0.0, 0.0, 1.0);
+  outColor = vec4(carved.g, ring, ground, carved.r);
+  if (uHeights > 0.5) {
+    vec2 dp = t * uFrequency * 5.0 + vec2(13.1, 4.7);
+    float fine = noise(dp) * 0.6 + noise(octave(dp, vec2(2.3, 6.1))) * 0.3;
+    outColor = vec4(ground + uDetail * 0.1 * fine, 0.0, 0.0, 1.0);
+  }
 }`;
 
 const terrainVertex = (baked) => `#version 300 es
@@ -589,19 +591,10 @@ const fineDetail = (tx, tz, frequency) => {
   );
 };
 
-const compile = (gl, type, source) => {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
-};
-
-const link = (gl, vertexSource, fragmentSource) => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+/** Only submits it: asking how it went stops the page until it has compiled. */
+const submit = (gl, vertexSource, fragmentSource) => {
+  const vertex = gl.createShader(gl.VERTEX_SHADER);
+  const fragment = gl.createShader(gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
   if (!vertex || !fragment || !program) {
     if (vertex) gl.deleteShader(vertex);
@@ -609,11 +602,21 @@ const link = (gl, vertexSource, fragmentSource) => {
     if (program) gl.deleteProgram(program);
     return null;
   }
+  gl.shaderSource(vertex, vertexSource);
+  gl.shaderSource(fragment, fragmentSource);
+  gl.compileShader(vertex);
+  gl.compileShader(fragment);
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
+  return program;
+};
+
+/** For a program that has finished. A failed compilation also fails the link. */
+const link = (gl, program) => {
+  if (!program) return null;
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program);
     return null;
@@ -746,8 +749,8 @@ const settingsFor = () => ({
   dpr: undefined,
 });
 
-function createSurface(container, canvas, initialProgress, initialActive) {
-  const settingsRef = { current: settingsFor(initialProgress) };
+/** All at once, so the browser compiles them together and off the page's thread. */
+function submitPrograms(canvas) {
   const gl = canvas?.getContext("webgl2", {
     alpha: true,
     premultipliedAlpha: true,
@@ -757,26 +760,47 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     stencil: false,
     powerPreference: "high-performance",
   });
-  if (!container || !canvas || !gl) return undefined;
+  if (!gl) return null;
 
   const floatTargets = !!gl.getExtension("EXT_color_buffer_float");
-  const terrain = link(
-    gl,
-    terrainVertex(floatTargets),
-    terrainFragment(floatTargets),
-  );
-  const fieldProgram = floatTargets ? link(gl, FULLSCREEN, FIELD) : null;
-  const sculptProgram = floatTargets ? link(gl, FULLSCREEN, SCULPT) : null;
+  // Enabled before linking, so asking whether they are ready costs nothing.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const { glow, markers } = settingsFor();
+  const bloomEnabled = glow > 0.001;
+  const markersEnabled = markers >= 0;
+  const programs = {
+    terrain: submit(
+      gl,
+      terrainVertex(floatTargets),
+      terrainFragment(floatTargets),
+    ),
+    field: floatTargets ? submit(gl, FULLSCREEN, FIELD) : null,
+    sculpt: floatTargets ? submit(gl, FULLSCREEN, SCULPT) : null,
+    down: bloomEnabled ? submit(gl, FULLSCREEN, DOWNSAMPLE) : null,
+    blur: bloomEnabled ? submit(gl, FULLSCREEN, BLUR) : null,
+    composite: bloomEnabled ? submit(gl, FULLSCREEN, COMPOSITE) : null,
+    marker: markersEnabled ? submit(gl, MARKER_VERTEX, MARKER_FRAGMENT) : null,
+  };
+  return { gl, floatTargets, parallel, programs };
+}
+
+function createSurface(
+  container,
+  canvas,
+  { gl, floatTargets, programs },
+  initialProgress,
+  initialActive,
+) {
+  const settingsRef = { current: settingsFor(initialProgress) };
+  const terrain = link(gl, programs.terrain);
+  const fieldProgram = link(gl, programs.field);
+  const sculptProgram = link(gl, programs.sculpt);
   const bloomEnabled = settingsRef.current.glow > 0.001;
   const markersEnabled = settingsRef.current.markers >= 0;
-  const downProgram = bloomEnabled ? link(gl, FULLSCREEN, DOWNSAMPLE) : null;
-  const blurProgram = bloomEnabled ? link(gl, FULLSCREEN, BLUR) : null;
-  const compositeProgram = bloomEnabled
-    ? link(gl, FULLSCREEN, COMPOSITE)
-    : null;
-  const markerProgram = markersEnabled
-    ? link(gl, MARKER_VERTEX, MARKER_FRAGMENT)
-    : null;
+  const downProgram = link(gl, programs.down);
+  const blurProgram = link(gl, programs.blur);
+  const compositeProgram = link(gl, programs.composite);
+  const markerProgram = link(gl, programs.marker);
   if (
     !terrain ||
     (bloomEnabled && (!downProgram || !blurProgram || !compositeProgram)) ||
@@ -880,7 +904,7 @@ function createSurface(container, canvas, initialProgress, initialActive) {
   const field = {
     texture: null,
     heights: null,
-    framebuffer: gl.createFramebuffer(),
+    framebuffers: [gl.createFramebuffer(), gl.createFramebuffer()],
     width: 0,
     height: 0,
   };
@@ -907,22 +931,16 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     gl.bindTexture(gl.TEXTURE_2D, field.heights);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, field.framebuffer);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      field.texture,
-      0,
-    );
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT1,
-      gl.TEXTURE_2D,
-      field.heights,
-      0,
-    );
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    [field.texture, field.heights].forEach((texture, index) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, field.framebuffers[index]);
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        texture,
+        0,
+      );
+    });
   };
 
   const bind = (unit, texture) => {
@@ -935,11 +953,12 @@ function createSurface(container, canvas, initialProgress, initialActive) {
   let active = initialActive;
   let progress = initialProgress;
   let alive = true;
-  // A paused scene stays in view behind whatever paused it, so it needs a frame.
+  // A paused scene stays in view behind whatever paused it, so it needs one
+  // frame, even when it was ready only after the pause.
   let pictured = false;
   const inView = () =>
     alive && progress > 0 && visible && !document.hidden && !gl.isContextLost();
-  const canDraw = () => active && inView();
+  const canDraw = () => (active || !pictured) && inView();
   const matrix = new Float32Array(16);
   const pulseData = new Float32Array(MAX_PULSES * 4);
   const glitchData = new Float32Array(12);
@@ -1223,7 +1242,6 @@ function createSurface(container, canvas, initialProgress, initialActive) {
       const width = layout.columns + 7;
       const height2 = layout.rows + 7;
       reserveField(width, height2);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, field.framebuffer);
       gl.viewport(0, 0, width, height2);
       gl.useProgram(fieldProgram.program);
       const f = fieldProgram.uniforms;
@@ -1246,7 +1264,13 @@ function createSurface(container, canvas, initialProgress, initialActive) {
       );
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // One texture per pass. Filling both at once made Chrome on Windows
+      // compile the program again, on the spot, when it first drew.
+      field.framebuffers.forEach((framebuffer, index) => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.uniform1f(f.uHeights, index);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
       fieldCache = {
         key: fieldKey,
         at: state.clock,
@@ -1510,7 +1534,7 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     canvas.width = Math.max(1, Math.round(view.width * view.ratio));
     canvas.height = Math.max(1, Math.round(view.height * view.ratio));
     // The new size has emptied the canvas.
-    if (canDraw() || (pictured && inView())) render();
+    if (inView()) render();
     else pictured = false;
     wake();
   };
@@ -1820,7 +1844,7 @@ function createSurface(container, canvas, initialProgress, initialActive) {
     gl.deleteVertexArray(vao);
     if (field.texture) gl.deleteTexture(field.texture);
     if (field.heights) gl.deleteTexture(field.heights);
-    gl.deleteFramebuffer(field.framebuffer);
+    field.framebuffers.forEach((target) => gl.deleteFramebuffer(target));
     [
       terrain,
       fieldProgram,
@@ -1861,21 +1885,54 @@ export function createTopography(
   let progress = initialProgress;
   let active = initialActive;
   let surface = null;
+  let pending = null;
   let alive = true;
   let failed = false;
   let idle = 0;
-  const prepare = () => {
-    if (!alive || surface || failed) return;
+  let timer = 0;
+  const finish = () => {
+    const { gl, parallel, programs } = pending;
+    const compiling =
+      parallel &&
+      Object.values(programs).some(
+        (program) =>
+          program &&
+          !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
+      );
+    if (compiling) {
+      timer = window.setTimeout(finish, 50);
+      return;
+    }
     try {
-      surface = createSurface(container, canvas, progress, active);
+      // With the scene as it is now, not as it was when they were submitted.
+      surface = createSurface(container, canvas, pending, progress, active);
     } catch {
       surface = null;
     }
+    pending = null;
     failed = !surface;
     if (surface) container.dataset.topographyReady = "";
   };
+  const prepare = () => {
+    if (!alive || surface || pending || failed) return;
+    try {
+      pending = submitPrograms(canvas);
+    } catch {
+      pending = null;
+    }
+    failed = !pending;
+    if (pending) timer = window.setTimeout(finish, 50);
+  };
+  const stopWaiting = () => {
+    window.clearTimeout(timer);
+    if (!pending) return;
+    const { gl, programs } = pending;
+    Object.values(programs).forEach((p) => p && gl.deleteProgram(p));
+    pending = null;
+  };
   const lost = (event) => {
     event.preventDefault();
+    stopWaiting();
     surface?.destroy();
     surface = null;
     delete container.dataset.topographyReady;
@@ -1909,6 +1966,7 @@ export function createTopography(
       else window.clearTimeout(idle);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
+      stopWaiting();
       surface?.destroy();
       surface = null;
       delete container.dataset.topographyReady;

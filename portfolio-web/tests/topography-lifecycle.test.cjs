@@ -12,6 +12,7 @@ const source = fs
     "utf8",
   )
   .replace("export function createTopography", "function createTopography");
+const PARALLEL = "KHR_parallel_shader_compile";
 
 class Target {
   handlers = new Map();
@@ -26,9 +27,30 @@ class Target {
   }
 }
 
-function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
+function setup({
+  gpu = true,
+  reduced = false,
+  floatTargets = true,
+  parallel = true,
+  links = () => true,
+} = {}) {
   const frames = new Map();
   const idle = new Map();
+  const timers = new Map();
+  // While the driver compiles, any other question freezes the page.
+  const driver = {
+    compiling: false,
+    enabled: false,
+    waits: [],
+    programs: new Set(),
+  };
+  const fragments = [];
+  const waiting =
+    (name, answer) =>
+    (...args) => {
+      if (driver.compiling) driver.waits.push(name);
+      return answer(...args);
+    };
   const observers = [];
   const uniforms = new Map();
   const trackedUniforms = [
@@ -39,6 +61,7 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
     "uCell",
     "uViewProj",
     "uFocus",
+    "uHeights",
   ];
   let programCount = 0,
     currentProgram = null,
@@ -61,6 +84,13 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
     cancelIdleCallback(token) {
       idle.delete(token);
     },
+    setTimeout(fn) {
+      timers.set(++id, fn);
+      return id;
+    },
+    clearTimeout(token) {
+      timers.delete(token);
+    },
   });
   const document = Object.assign(new Target(), {
     hidden: false,
@@ -79,17 +109,48 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
   const gl = new Proxy(
     {
       isContextLost: () => false,
-      getExtension: (name) =>
-        name === "EXT_color_buffer_float" && !floatTargets ? null : {},
-      createProgram: () => ({ id: ++programCount }),
+      getExtension(name) {
+        if (name === PARALLEL) {
+          driver.enabled = true;
+          return parallel ? { COMPLETION_STATUS_KHR: PARALLEL } : null;
+        }
+        return name === "EXT_color_buffer_float" && !floatTargets ? null : {};
+      },
+      createShader: (type) => ({ type }),
+      shaderSource({ type }, text) {
+        if (type === gl.FRAGMENT_SHADER) fragments.push(text);
+      },
+      createProgram() {
+        const program = { id: ++programCount };
+        driver.programs.add(program);
+        return program;
+      },
+      linkProgram() {
+        // Enabled later, asking whether this link is ready would also wait.
+        if (!driver.enabled) driver.waits.push("linkProgram");
+      },
+      deleteProgram: (program) => driver.programs.delete(program),
       useProgram(program) {
         currentProgram = program;
       },
-      getShaderParameter: () => true,
-      getProgramParameter: (_, flag) =>
-        flag === gl.ACTIVE_UNIFORMS ? trackedUniforms.length : true,
-      getActiveUniform: (_, index) => ({ name: trackedUniforms[index] }),
-      getUniformLocation: (program, name) => `${program.id}:${name}`,
+      getShaderParameter: waiting("getShaderParameter", () => true),
+      getProgramParameter(program, flag) {
+        if (flag === PARALLEL) return !driver.compiling;
+        if (driver.compiling) driver.waits.push("getProgramParameter");
+        return flag === gl.ACTIVE_UNIFORMS
+          ? trackedUniforms.length
+          : links(program.id);
+      },
+      getActiveUniform: waiting("getActiveUniform", (_, index) => ({
+        name: trackedUniforms[index],
+      })),
+      getUniformLocation: waiting(
+        "getUniformLocation",
+        (program, name) => `${program.id}:${name}`,
+      ),
+      uniform1f(location, value) {
+        uniforms.set(location, value);
+      },
       uniform2f(location, x, y) {
         uniforms.set(location, [x, y]);
       },
@@ -99,14 +160,16 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
       uniformMatrix4fv() {
         matrixUploads++;
       },
-      drawArrays() {
+      drawArrays: waiting("drawArrays", () => {
         draws++;
-        if (currentProgram?.id === 2) fieldFrames++;
-      },
-      drawArraysInstanced() {
+        // The relief takes two passes: the second one fills the heights.
+        if (currentProgram?.id === 2 && uniforms.get("2:uHeights") === 1)
+          fieldFrames++;
+      }),
+      drawArraysInstanced: waiting("drawArraysInstanced", () => {
         draws++;
         if (currentProgram?.id === 1) terrainFrames++;
-      },
+      }),
     },
     {
       get(object, key) {
@@ -164,9 +227,21 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
     },
   });
   vm.runInContext(`${source}\nthis.create = createTopography;`, context);
+  const run = (queue) => {
+    const current = [...queue.values()];
+    queue.clear();
+    current.forEach((fn) => fn());
+  };
   return {
-    create: (p = 1, active = false) =>
-      context.create(container, canvas, p, active),
+    /** Ready at once, unless the driver is still compiling. */
+    create(p = 1, active = false) {
+      const controller = context.create(container, canvas, p, active);
+      run(timers);
+      return controller;
+    },
+    /** The next look at the driver. */
+    check: () => run(timers),
+    rest: () => run(idle),
     frame(elapsed = 1000 / 30) {
       now += elapsed;
       const current = [...frames.values()];
@@ -194,6 +269,9 @@ function setup({ gpu = true, reduced = false, floatTargets = true } = {}) {
     uniforms,
     frames,
     idle,
+    timers,
+    driver,
+    fragments,
     observers,
     window,
     document,
@@ -207,11 +285,11 @@ test("terrain renders only while its scene is active; batches pointer geometry a
   const h = setup();
   const c = h.create();
   assert.equal(h.frames.size, 0);
-  assert.equal(h.draws, 0);
+  assert.equal(h.terrainFrames, 1, "a paused scene only keeps its picture");
   assert.equal(h.canvas.width, Math.round(390 * 1.25));
   c.setActive(true);
   h.frame();
-  assert.ok(h.draws > 0);
+  assert.equal(h.terrainFrames, 2);
   const before = h.bounds;
   for (let i = 0; i < 100; i++)
     h.window.emit("pointermove", { clientX: 100 + i, clientY: 200 });
@@ -228,7 +306,11 @@ test("terrain renders only while its scene is active; batches pointer geometry a
 
 test("a scene covered before its first frame, or resized while paused, keeps its picture", () => {
   const h = setup();
-  const c = h.create();
+  const c = h.create(0);
+  h.rest();
+  h.check();
+  assert.equal(h.terrainFrames, 0, "nothing is drawn at Hero");
+  c.setProgress(1);
   c.setActive(true);
   c.setActive(false);
   assert.equal(h.terrainFrames, 1, "one frame stays behind the cover");
@@ -297,6 +379,7 @@ test("context restoration rebuilds terrain once; unmount cancels delayed prepara
   assert.equal(h.frames.size, 0);
   assert.equal(h.container.dataset.topographyReady, undefined);
   h.canvas.emit("webglcontextrestored");
+  h.check();
   assert.equal(h.container.dataset.topographyReady, "");
   assert.equal(h.frames.size, 1);
   c.destroy();
@@ -405,4 +488,126 @@ test("the non-floating WebGL path retains a bounded 30fps cadence without height
   assert.ok(h.terrainFrames >= 29 && h.terrainFrames <= 31);
   assert.equal(h.fieldFrames, 0);
   c.destroy();
+});
+
+test("the page never asks about shaders that are still compiling, and the SVG stays until they are ready", () => {
+  const h = setup();
+  h.driver.compiling = true;
+  const c = h.create(0);
+  h.rest();
+  for (let i = 0; i < 40; i++) h.check();
+  assert.equal(h.driver.programs.size, 3, "all of them were sent together");
+  assert.deepEqual(h.driver.waits, []);
+  assert.equal(h.container.dataset.topographyReady, undefined);
+  h.driver.compiling = false;
+  h.check();
+  assert.equal(h.container.dataset.topographyReady, "");
+  assert.equal(h.timers.size, 0, "nobody keeps asking");
+  assert.equal(h.draws, 0, "and Hero still draws nothing");
+  c.destroy();
+  assert.equal(h.driver.programs.size, 0);
+});
+
+test("reaching Projects before the terrain is ready keeps its progress and activity", () => {
+  const h = setup();
+  h.driver.compiling = true;
+  const c = h.create(0);
+  h.rest();
+  c.setProgress(1);
+  c.setActive(true);
+  h.check();
+  h.frame();
+  assert.deepEqual(h.driver.waits, []);
+  assert.equal(h.driver.programs.size, 3, "it does not start again");
+  assert.equal(h.container.dataset.topographyReady, undefined);
+  h.driver.compiling = false;
+  h.check();
+  assert.equal(h.container.dataset.topographyReady, "");
+  assert.equal(h.terrainFrames, 1, "drawn before the SVG goes");
+  h.frame();
+  h.frame();
+  assert.equal(h.terrainFrames, 3, "and moving");
+  c.destroy();
+});
+
+test("a terrain that is ready behind an open menu or in a hidden tab still gets its picture", () => {
+  for (const hidden of [false, true]) {
+    const h = setup();
+    h.driver.compiling = true;
+    const c = h.create(0);
+    c.setProgress(1);
+    c.setActive(true);
+    c.setActive(false);
+    h.document.hidden = hidden;
+    h.driver.compiling = false;
+    h.check();
+    assert.equal(h.container.dataset.topographyReady, "");
+    assert.equal(h.terrainFrames, hidden ? 0 : 1);
+    h.document.hidden = false;
+    h.document.emit("visibilitychange");
+    for (let i = 0; i < 3; i++) h.frame();
+    assert.equal(h.terrainFrames, 1, "one picture, not an animation");
+    assert.equal(h.frames.size, 0);
+    c.destroy();
+  }
+});
+
+test("losing the context or leaving while the terrain compiles drops what was pending", () => {
+  const h = setup();
+  h.driver.compiling = true;
+  const c = h.create(1, true);
+  h.canvas.emit("webglcontextlost", { preventDefault() {} });
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.driver.programs.size, 0);
+  h.canvas.emit("webglcontextrestored");
+  assert.equal(h.timers.size, 1);
+  assert.equal(h.driver.programs.size, 3, "sent again");
+  h.driver.compiling = false;
+  h.check();
+  assert.equal(h.container.dataset.topographyReady, "");
+  c.destroy();
+  const left = setup();
+  left.driver.compiling = true;
+  left.create(1, true).destroy();
+  assert.equal(left.timers.size, 0);
+  assert.equal(left.driver.programs.size, 0);
+  assert.equal(left.container.dataset.topographyReady, undefined);
+});
+
+test("shaders that fail leave the SVG for good; without the relief passes the terrain goes on", () => {
+  const h = setup({ links: () => false });
+  const c = h.create(0);
+  h.rest();
+  h.check();
+  c.setProgress(1);
+  c.setActive(true);
+  h.frame();
+  assert.equal(h.container.dataset.topographyReady, undefined);
+  assert.equal(h.draws, 0);
+  assert.equal(h.timers.size, 0, "it does not try again");
+  assert.equal(h.driver.programs.size, 0);
+  c.destroy();
+  const flat = setup({ links: (id) => id === 1 });
+  flat.create(1, true).destroy();
+  assert.equal(flat.fieldFrames, 0);
+  assert.equal(flat.terrainFrames, 1);
+});
+
+test("a browser that cannot tell when the shaders are ready asks once, as before", () => {
+  const h = setup({ parallel: false });
+  h.driver.compiling = true;
+  const c = h.create(1, true);
+  assert.equal(h.container.dataset.topographyReady, "");
+  assert.equal(h.timers.size, 0);
+  c.destroy();
+});
+
+test("each shader fills a single texture", () => {
+  // Chrome on Windows compiles one with several outputs again, and on the
+  // spot, when it first draws: a jump on the first way to Projects.
+  const h = setup();
+  h.create().destroy();
+  assert.equal(h.fragments.length, 3);
+  for (const text of h.fragments)
+    assert.equal(text.match(/^(layout\(.*\) )?out /gm).length, 1);
 });

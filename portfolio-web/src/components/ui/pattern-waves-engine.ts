@@ -26,6 +26,7 @@ const RIPPLE_CELL = 8;
 const RIPPLE_RATE = 60;
 const PIXEL_BUDGET = 2.5e6;
 const FRAME_MS = 1000 / 30;
+const DRIVER_MS = 250;
 type Color = [number, number, number, number];
 type Ripple = {
   width: number;
@@ -478,8 +479,15 @@ function createSurface(canvas: HTMLCanvasElement, wave: number) {
       renderer.render({ scene: markMesh });
     };
     let linked = false;
+    let compiledAt = 0;
     return {
-      compiling: () => programs.some((program) => program.compiling()),
+      compiling() {
+        if (programs.some((program) => program.compiling())) return true;
+        // The graphics driver still finishes them on its own threads. A draw
+        // that comes too early stops the page until it has.
+        compiledAt ||= performance.now();
+        return performance.now() - compiledAt < DRIVER_MS;
+      },
       complete: () =>
         (linked ||= programs.every((program) => program.complete())),
       draw,
