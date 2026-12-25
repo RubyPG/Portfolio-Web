@@ -20,6 +20,9 @@
 .canvas {
   position: absolute;
   display: block;
+  /* The engine sizes it. At the default 300px it widens narrow screens while loading. */
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
 
