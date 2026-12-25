@@ -58,8 +58,8 @@ La conversación con Claude está resumida, y así se dice en la propia pantalla
 
 | | Ordenador | Móvil simulado, procesador 4 veces más lento |
 | --- | --- | --- |
-| Fotogramas tarde al abrir | 0,5 % | 1,9 % |
-| Fotogramas tarde en el recorrido | 0-0,2 % | 0,2-0,5 % |
-| Peor fotograma | 33 ms | 100 ms, al montar la portada |
+| Fotogramas tarde al abrir | 0,8 % la primera vez, casi ninguno después | 1,2 % |
+| Fotogramas tarde en el recorrido | 0-0,1 % | 0-0,4 % |
+| Peor fotograma al abrir | 71 ms; 150 ms con el equipo recién encendido | 79 ms |
 
-Son medidas de laboratorio, tomadas antes de los últimos retoques de textos y foco. **Sin probar:** un móvil real, Safari y Firefox.
+Un fotograma llega tarde si tarda más de 25 ms. Son medidas de laboratorio, con el portátil enchufado y la pantalla a 240 Hz. **Sin probar:** un móvil real, Safari y Firefox.

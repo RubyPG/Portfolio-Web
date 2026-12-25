@@ -38,7 +38,7 @@ Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md)
 
 - **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y cuenta el proyecto en seis partes, con animaciones, recorrido automático y música hecha con sus commits. Explica qué es la tienda, cómo se rehízo en 12 días y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
 - **Logo y resumen al día:** el mapa y la ficha usan el logo actual de la tienda, y el resumen habla de Next.js, WooCommerce y Stripe en lugar de Astro.
-- **Validación:** 101 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web` y 53 recursos verificados. Falta verla en un móvil real, en Safari y en Firefox. Pendiente de publicar.
+- **Validación:** 101 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web` y 53 recursos verificados. Publicada el 25 de diciembre. Falta verla en un móvil real, en Safari y en Firefox.
 
 ## Estado anterior · 24 de diciembre de 2026
 
