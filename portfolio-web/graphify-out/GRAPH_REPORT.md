@@ -1,15 +1,15 @@
-# Graph Report - portfolio-web  (2026-12-24)
+# Graph Report - portfolio-web  (2026-12-25)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 842 nodes · 1458 edges · 48 communities (44 shown, 4 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.85)
+- 1090 nodes · 2092 edges · 60 communities (54 shown, 6 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0dac604c`
+- Built from commit: `1b9e8e12`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -62,55 +62,67 @@
 - Community 45
 - Community 46
 - Community 47
+- Community 48
+- Community 49
+- Community 50
+- Community 51
+- Community 52
+- Community 53
+- Community 54
+- Community 55
+- Community 56
+- Community 57
+- Community 58
+- Community 59
 
 ## God Nodes (most connected - your core abstractions)
-1. `createPatternWaves()` - 30 edges
-2. `createRadar()` - 24 edges
-3. `createDitherVeil()` - 21 edges
-4. `createRenderer()` - 20 edges
-5. `createMenuController()` - 19 edges
-6. `createTechText()` - 19 edges
-7. `react` - 16 edges
-8. `compilerOptions` - 16 edges
-9. `ProjectDetail()` - 15 edges
-10. `ProjectShowcase` - 15 edges
+1. `react` - 35 edges
+2. `createPatternWaves()` - 30 edges
+3. `Headline()` - 25 edges
+4. `useEntrance()` - 25 edges
+5. `createRadar()` - 24 edges
+6. `loadedMotion()` - 23 edges
+7. `createDitherVeil()` - 21 edges
+8. `assetPath()` - 21 edges
+9. `createRenderer()` - 20 edges
+10. `createMenuController()` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Home()` --calls--> `PortfolioIntro()`  [EXTRACTED]
   src/app/page.tsx → src/components/layout/PortfolioIntro.tsx
-- `LandingStory()` --calls--> `About()`  [EXTRACTED]
-  src/components/layout/LandingStory.tsx → src/components/sections/About.tsx
-- `LandingStory()` --calls--> `Contact()`  [EXTRACTED]
-  src/components/layout/LandingStory.tsx → src/components/sections/Contact.tsx
-- `LandingStory()` --calls--> `ProjectShowcase`  [EXTRACTED]
-  src/components/layout/LandingStory.tsx → src/components/sections/ProjectShowcase.tsx
-- `LandingStory()` --calls--> `TechStack()`  [EXTRACTED]
-  src/components/layout/LandingStory.tsx → src/components/sections/TechStack.tsx
+- `ProjectDetail()` --calls--> `CaseStudy()`  [EXTRACTED]
+  src/components/sections/ProjectDetail.tsx → src/components/case-studies/CaseStudy.tsx
+- `branches` --calls--> `commitLevel()`  [EXTRACTED]
+  src/components/case-studies/loops-grooves/Branches.tsx → src/components/case-studies/loops-grooves/history.ts
+- `Branches()` --calls--> `Headline()`  [EXTRACTED]
+  src/components/case-studies/loops-grooves/Branches.tsx → src/components/case-studies/loops-grooves/Headline.tsx
+- `Branches()` --calls--> `commitLevel()`  [EXTRACTED]
+  src/components/case-studies/loops-grooves/Branches.tsx → src/components/case-studies/loops-grooves/history.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (48 total, 4 thin omitted)
+## Communities (60 total, 6 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.23
-Nodes (13): ProjectDetail(), ProjectDetailRect, ProjectPreview, ProjectPreviewHandle, clamp(), InlineProject, mix(), ProjectShowcase (+5 more)
+Cohesion: 0.20
+Nodes (15): hasCaseStudy(), preloadCaseStudy(), ProjectDetail(), ProjectDetailRect, ProjectPreview, ProjectPreviewHandle, clamp(), InlineProject (+7 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.07
-Nodes (29): anime, app, assert, compile(), componentSource, controllerCode, fixture(), fs (+21 more)
+Cohesion: 0.09
+Nodes (42): buildAtlas(), Color, createPatternWaves(), acceptPointer(), availability(), canDraw(), consumePointerMove(), fail() (+34 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.07
 Nodes (22): app, assert, c, calls, canvas, coarse, container, document (+14 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.07
-Nodes (47): buildAtlas(), Color, createPatternWaves(), acceptPointer(), availability(), canDraw(), consumePointerMove(), fail() (+39 more)
+Cohesion: 0.05
+Nodes (32): react, Home(), LandingStory(), menuAnchors, IntroPhase, PortfolioIntro(), About(), Hero() (+24 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.06
-Nodes (47): clamp(), createEnvironmentTransition(), getRadarView(), measure(), render(), write(), EnvironmentElements, mix() (+39 more)
+Cohesion: 0.05
+Nodes (51): clamp(), createEnvironmentTransition(), getRadarView(), measure(), render(), write(), EnvironmentElements, mix() (+43 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.12
@@ -129,72 +141,72 @@ Cohesion: 0.07
 Nodes (7): assert, fs, path, Target, test, ts, vm
 
 ### Community 9 - "Community 9"
-Cohesion: 0.10
-Nodes (16): clamp(), createStyleWriter(), DETAIL_DURATION, DETAIL_PLAYBACK, DetailElements, DetailLayout, fade(), inCubic (+8 more)
+Cohesion: 0.12
+Nodes (15): trackNames, Commit, commitStep(), Day, days, largest, QUIET_STEPS, totalSteps (+7 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.15
 Nodes (16): Contact(), ContactChannels, OutwardArrow(), ContactForm(), focusError(), submit(), emptyMessage, endpoint (+8 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.16
-Nodes (16): createRenderer(), advance(), bindTexture(), buildSprites(), emit(), push(), fit(), parseColor() (+8 more)
+Cohesion: 0.17
+Nodes (17): drawBar(), fitCanvas(), overshoot(), prefersReducedMotion(), whenSeen(), CommitTip(), describeLines(), CommitWave() (+9 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.25
-Nodes (17): createRadar(), acquire(), availability(), canDraw(), canWarm(), ensureRenderer(), fail(), finishWarming() (+9 more)
+Cohesion: 0.13
+Nodes (16): Opening(), OpeningProps, Phone(), groups, phoneImage(), Product(), choose(), handleKey() (+8 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.12
-Nodes (13): checked, decodedHtml, html, output, verifyCss(), verifyUrl(), assert, fs (+5 more)
+Cohesion: 0.09
+Nodes (18): checked, decodedHtml, html, output, verifyCss(), verifyUrl(), assert, fs (+10 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (13): next, require, stopWatching, appRoot, compareNames(), imageExtensions, manifestPath, mediaRoot (+5 more)
 
 ### Community 15 - "Community 15"
-Cohesion: 0.19
-Nodes (19): clamp(), compile(), corner(), createSurface(), DIRECTIONS, fineDetail(), lattice(), lens() (+11 more)
+Cohesion: 0.10
+Nodes (16): clamp(), createStyleWriter(), DETAIL_DURATION, DETAIL_PLAYBACK, DetailElements, DetailLayout, fade(), inCubic (+8 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.15
-Nodes (8): animejs, clamp(), createSceneClock(), progress(), run(), stop(), SceneClock, SceneClockOptions
+Nodes (17): createRenderer(), advance(), bindTexture(), buildSprites(), emit(), push(), fit(), parseColor() (+9 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.11
-Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
+Cohesion: 0.18
+Nodes (20): clamp(), compile(), corner(), createSurface(), createTopography(), DIRECTIONS, fineDetail(), lattice() (+12 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.20
-Nodes (11): createMenuController(), close(), closedPose(), keyboard(), open(), openPose(), paint(), resetContent() (+3 more)
+Cohesion: 0.22
+Nodes (19): findScroller(), clamp(), Leg, legAt(), nextStop(), planTour(), smooth(), Stop (+11 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.16
-Nodes (16): devDependencies, prettier@^3.9.10, tailwindcss@^4.3.3, @tailwindcss/postcss@^4.3.3, @types/node@^26.6.5, @types/react@^19.3.0, @types/react-dom@^19.3.0, name (+8 more)
+Cohesion: 0.25
+Nodes (17): createRadar(), acquire(), availability(), canDraw(), canWarm(), ensureRenderer(), fail(), finishWarming() (+9 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.16
-Nodes (12): Home(), IntroPhase, PortfolioIntro(), CallChip(), CallChipProps, CallChipStatus, ChipStyles, formatTime() (+4 more)
+Cohesion: 0.15
+Nodes (15): figures, FrameMeter(), Session(), Turn, TurnItem(), turns, CallChip(), CallChipProps (+7 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.15
 Nodes (8): assert, fs, path, setup(), source, Target, { test }, vm
 
 ### Community 22 - "Community 22"
-Cohesion: 0.12
-Nodes (11): anime, assert, contact, { createEnvironmentTransition }, fixture(), fs, path, radarTechnologies (+3 more)
+Cohesion: 0.19
+Nodes (14): at(), branches, Branches(), END, evening, minutes(), START, x() (+6 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.14
-Nodes (10): assert, card, element(), fixture(), fs, motion, path, Style (+2 more)
+Cohesion: 0.17
+Nodes (11): Credits(), Decision(), decisions, Decisions(), Headline(), HeadlineProps, Producer(), after (+3 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.15
-Nodes (10): app, assert, compile(), fs, path, setup(), Target, test (+2 more)
+Cohesion: 0.13
+Nodes (17): Am, BEAT_SECONDS, BeatNote, bellPattern, BPM, C, Chord, composeBeat() (+9 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.15
-Nodes (10): app, assert, compile(), fs, path, setup(), Target, test (+2 more)
+Cohesion: 0.11
+Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
 ### Community 26 - "Community 26"
 Cohesion: 0.18
@@ -205,86 +217,126 @@ Cohesion: 0.31
 Nodes (7): ProjectDetailProps, Project, projectDefinitions, projects, assetPath(), getProjectMedia(), projects
 
 ### Community 28 - "Community 28"
-Cohesion: 0.22
-Nodes (8): menuAnchors, About(), contactChannels, fade(), getContactTransition(), HORIZON_VIEW, mix(), OVERHEAD_VIEW
+Cohesion: 0.17
+Nodes (13): CaseTimeline, reducedMotion(), useReducedMotion(), watchReducedMotion(), buildRoute(), Leg, RouteStep, stations (+5 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.17
-Nodes (12): scripts, build, dev, format, format:check, lint, media:sync, prebuild (+4 more)
+Cohesion: 0.20
+Nodes (11): createMenuController(), close(), closedPose(), keyboard(), open(), openPose(), paint(), resetContent() (+3 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.36
-Nodes (9): createSceneInput(), consume(), inScene(), key(), ownsNativeScroll(), touchMove(), touchStart(), wheel() (+1 more)
+Cohesion: 0.13
+Nodes (16): anime, app, assert, CLOCK, compile(), contact, controllerCode, fixture() (+8 more)
 
 ### Community 31 - "Community 31"
-Cohesion: 0.18
-Nodes (8): typescript@^6.0.3, typescript, assert, fs, loadedModule, path, test, ts
+Cohesion: 0.20
+Nodes (7): assert, fs, path, { pathToFileURL }, pipeline, test, ts
 
 ### Community 32 - "Community 32"
-Cohesion: 0.22
-Nodes (6): anime, assert, fs, path, test, ts
+Cohesion: 0.16
+Nodes (16): devDependencies, prettier@^3.9.10, tailwindcss@^4.3.3, @tailwindcss/postcss@^4.3.3, @types/node@^26.6.5, @types/react@^19.3.0, @types/react-dom@^19.3.0, name (+8 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.18
-Nodes (11): dependencies, animejs@^4.5.0, @hugeicons/core-free-icons@^4.3.5, @hugeicons/react@^1.1.10, ogl@^1.0.11, react@^19.3.1, react-dom@^19.3.1, @hugeicons/core-free-icons (+3 more)
+Cohesion: 0.12
+Nodes (11): anime, assert, contact, { createEnvironmentTransition }, fixture(), fs, path, radarTechnologies (+3 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.36
 Nodes (5): Arrow(), MediaSlide(), ProjectMediaGallery(), ProjectMediaGalleryProps, ProjectMedia
 
 ### Community 35 - "Community 35"
-Cohesion: 0.35
-Nodes (7): LandingStory(), Hero(), DitherVeil(), StaggeredMenu(), loadedMotion(), loadMotion(), MotionKit
+Cohesion: 0.14
+Nodes (10): assert, card, element(), fixture(), fs, motion, path, Style (+2 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.18
-Nodes (4): MenuController, items, MenuSection, StaggeredMenuProps
+Cohesion: 0.15
+Nodes (10): app, assert, compile(), fs, path, setup(), Target, test (+2 more)
 
 ### Community 37 - "Community 37"
-Cohesion: 0.18
-Nodes (7): CLOSED, Fade, Label, MenuControllerOptions, Phase, Sheet, Timeline
+Cohesion: 0.15
+Nodes (10): app, assert, compile(), fs, path, setup(), Target, test (+2 more)
 
 ### Community 38 - "Community 38"
+Cohesion: 0.14
+Nodes (12): typescript@^6.0.3, typescript, assert, beat, fs, history, { nextTab }, path (+4 more)
+
+### Community 39 - "Community 39"
+Cohesion: 0.22
+Nodes (9): gestures, LoopsCase(), complete(), showMethod(), start(), startFromOpening(), parts, PlayerBar() (+1 more)
+
+### Community 40 - "Community 40"
+Cohesion: 0.28
+Nodes (7): animejs, clamp(), createSceneClock(), progress(), run(), stop(), SceneClockOptions
+
+### Community 41 - "Community 41"
+Cohesion: 0.18
+Nodes (12): anime, app, assert, compile(), componentSource, controllerCode, fixture(), fs (+4 more)
+
+### Community 42 - "Community 42"
+Cohesion: 0.17
+Nodes (12): scripts, build, dev, format, format:check, lint, media:sync, prebuild (+4 more)
+
+### Community 43 - "Community 43"
+Cohesion: 0.36
+Nodes (9): createSceneInput(), consume(), inScene(), key(), ownsNativeScroll(), touchMove(), touchStart(), wheel() (+1 more)
+
+### Community 44 - "Community 44"
+Cohesion: 0.18
+Nodes (11): dependencies, animejs@^4.5.0, @hugeicons/core-free-icons@^4.3.5, @hugeicons/react@^1.1.10, ogl@^1.0.11, react@^19.3.1, react-dom@^19.3.1, @hugeicons/core-free-icons (+3 more)
+
+### Community 45 - "Community 45"
+Cohesion: 0.24
+Nodes (7): createBeatPlayer(), stop(), createNoise(), scheduleBeat(), envelope(), hiss(), play()
+
+### Community 46 - "Community 46"
 Cohesion: 0.18
 Nodes (8): app, assert, fs, path, test, ts, values, vm
 
-### Community 39 - "Community 39"
+### Community 47 - "Community 47"
+Cohesion: 0.31
+Nodes (6): useInView(), CommitRecord(), credits, bars, commitLevel(), commits
+
+### Community 48 - "Community 48"
 Cohesion: 0.25
 Nodes (7): createProjectCardBackgroundTexture(), createProjectCardTexture(), PROJECT_CARD_RADIUS, PROJECT_LOGO_SCALE, projectBackgrounds, ProjectCardBackground, whiteBackground
 
-### Community 40 - "Community 40"
+### Community 49 - "Community 49"
 Cohesion: 0.22
 Nodes (4): GestureRoute, SceneDirection, SceneInputOptions, TouchGesture
 
-### Community 42 - "Community 42"
+### Community 50 - "Community 50"
+Cohesion: 0.36
+Nodes (5): CaseStudy(), State, CaseStudyProps, loadCaseStudy(), loaders
+
+### Community 51 - "Community 51"
+Cohesion: 0.43
+Nodes (5): Excerpt(), files, Rules(), write(), nextTab()
+
+### Community 53 - "Community 53"
 Cohesion: 0.29
 Nodes (6): eslint@^9.39.5, eslint-config-next@16.4.6, eslint-config-prettier@^10.1.8, eslint, eslint-config-next, eslint-config-prettier
 
-### Community 43 - "Community 43"
-Cohesion: 0.40
-Nodes (3): react, DitherVeilHandle, DitherVeilProps
-
-### Community 45 - "Community 45"
+### Community 57 - "Community 57"
 Cohesion: 0.50
 Nodes (3): semi, singleQuote, trailingComma
 
 ## Knowledge Gaps
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `Community 43` to `Community 0`, `Community 33`, `Community 34`, `Community 35`, `Community 3`, `Community 4`, `Community 36`, `Community 5`, `Community 10`, `Community 19`, `Community 20`, `Community 27`, `Community 28`?**
-  _High betweenness centrality (0.314) - this node is a cross-community bridge._
+- **Why does `react` connect `Community 3` to `Community 0`, `Community 4`, `Community 5`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 18`, `Community 20`, `Community 22`, `Community 23`, `Community 27`, `Community 28`, `Community 32`, `Community 34`, `Community 39`, `Community 44`, `Community 47`, `Community 50`, `Community 51`?**
+  _High betweenness centrality (0.414) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06554621848739496 - nodes in this community are weakly interconnected._
-- **Why does `typescript` connect `Community 31` to `Community 32`, `Community 1`, `Community 8`, `Community 13`, `Community 19`, `Community 22`, `Community 23`, `Community 24`, `Community 25`?**
-  _High betweenness centrality (0.219) - this node is a cross-community bridge._
+  _Cohesion score 0.09142857142857143 - nodes in this community are weakly interconnected._
+- **Why does `typescript` connect `Community 38` to `Community 32`, `Community 33`, `Community 35`, `Community 36`, `Community 37`, `Community 8`, `Community 13`, `Community 30`, `Community 31`?**
+  _High betweenness centrality (0.200) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
   _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
-- **Why does `animejs` connect `Community 16` to `Community 32`, `Community 33`, `Community 1`, `Community 4`, `Community 19`, `Community 22`?**
-  _High betweenness centrality (0.206) - this node is a cross-community bridge._
+- **Why does `animejs` connect `Community 40` to `Community 32`, `Community 33`, `Community 4`, `Community 41`, `Community 44`, `Community 13`, `Community 30`?**
+  _High betweenness centrality (0.161) - this node is a cross-community bridge._
 - **Should `Community 3` be split into smaller, more focused modules?**
-  _Cohesion score 0.07139079851930195 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05179982440737489 - nodes in this community are weakly interconnected._
 - **Should `Community 4` be split into smaller, more focused modules?**
-  _Cohesion score 0.05673076923076923 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05300207039337474 - nodes in this community are weakly interconnected._

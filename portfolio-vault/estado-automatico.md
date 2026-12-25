@@ -2,10 +2,13 @@
 
 > Generado en cada push a `main` por GitHub Actions (pieza común de RubyPG/Dev, `tools/ai/conocimiento`). No editar a mano: el relevo con contexto y las decisiones se escriben en la documentación del proyecto.
 
-Generado a partir del commit 0dac604 · 2026-12-24 · perf(radar): elimina el tirón de Mi stack a Sobre mí
+Generado a partir del commit 1b9e8e1 · 2026-12-25 · docs(vault): medidas finales de la presentación de Loops n’ Grooves
 
 ## Últimos cambios en main
 
+- `1b9e8e1` 2026-12-25 · docs(vault): medidas finales de la presentación de Loops n’ Grooves
+- `7747348` 2026-12-25 · docs(vault): precisar cuándo se midió la fluidez de la presentación
+- `cace5ce` 2026-12-25 · feat(proyectos): presentación propia de Loops n’ Grooves y logo actual
 - `0dac604` 2026-12-24 · perf(radar): elimina el tirón de Mi stack a Sobre mí
 - `abdd934` 2026-12-14 · chore(web): ritmo de ficha como con GSAP y retira recursos sin uso
 - `3ddc04c` 2026-12-14 · refactor(animacion): anime.js como única librería y carga diferida
@@ -18,18 +21,15 @@ Generado a partir del commit 0dac604 · 2026-12-24 · perf(radar): elimina el ti
 - `b31a729` 2026-11-25 · Incorpora la galería de proyectos y actualiza el portfolio
 - `8c85c3d` 2026-11-01 · docs(mobile): record readability checks and deployment [skip ci]
 - `817c9ff` 2026-11-01 · fix(mobile): improve readability and preserve browser zoom
-- `be34d5d` 2026-10-31 · docs(deploy): confirm project atlas on Pages [skip ci]
-- `f9955fa` 2026-10-31 · feat(portfolio): add project atlas and refine scene motion
-- `f4edb57` 2026-10-23 · docs(deploy): confirm contact form on Pages [skip ci]
 
 ## `portfolio-web/`
 
-- 66 archivos de código, 14 de pruebas.
+- 99 archivos de código, 15 de pruebas.
 - Versiones: next 16.4.6, react ^19.3.1, typescript ^6.0.3.
 
 | Carpeta de `portfolio-web/src` | Archivos |
 |---|---|
-| `components/` | 29 |
+| `components/` | 61 |
 | `lib/` | 12 |
 | `app/` | 2 |
 | `data/` | 2 |
@@ -37,12 +37,12 @@ Generado a partir del commit 0dac604 · 2026-12-24 · perf(radar): elimina el ti
 
 ### Mapa del código
 
-- 842 nodos, 1517 relaciones y 48 comunidades (commit `0dac604`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
+- 1090 nodos, 2166 relaciones y 60 comunidades (commit `1b9e8e1`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
 - Nodos más conectados:
-  1. `createPatternWaves()` - 30 edges
-  2. `createRadar()` - 24 edges
-  3. `createDitherVeil()` - 21 edges
-  4. `createRenderer()` - 20 edges
-  5. `createMenuController()` - 19 edges
+  1. `react` - 35 edges
+  2. `createPatternWaves()` - 30 edges
+  3. `Headline()` - 25 edges
+  4. `useEntrance()` - 25 edges
+  5. `createRadar()` - 24 edges
 
 Consultas del grafo: `node .github/conocimiento/conocimiento.mjs consulta [carpeta] -- affected|importers|explain "<archivo>"`.
