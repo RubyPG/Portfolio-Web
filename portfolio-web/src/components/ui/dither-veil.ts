@@ -1,4 +1,5 @@
-import { Renderer, Program, Mesh, Triangle, Texture, RenderTarget } from "ogl";
+import { Renderer, Mesh, Triangle, Texture, RenderTarget } from "ogl";
+import { DeferredProgram } from "./deferred-program";
 import { observeEffectVisibility } from "./effect-visibility";
 
 // Adapted from the user-supplied React Bits DitherVeil: Floyd diffusion and
@@ -221,7 +222,7 @@ export function createDitherVeil(
     uBurstWidth: { value: Math.max(60, options.revealRadius * 0.9) },
     uRevealProgress: { value: 0 },
   };
-  const maskProgram = new Program(gl, {
+  const maskProgram = new DeferredProgram(gl, {
     vertex: VERTEX,
     fragment: MASK,
     uniforms: maskUniforms,
@@ -230,22 +231,19 @@ export function createDitherVeil(
   });
   // Blending stays off: write straight RGBA into the transparent canvas once,
   // letting the browser composite the PNG alpha exactly once with the page.
-  const viewProgram = new Program(gl, {
+  const viewProgram = new DeferredProgram(gl, {
     vertex: VERTEX,
     fragment: VIEW,
     uniforms: viewUniforms,
     depthTest: false,
     depthWrite: false,
   });
+  const programs = [maskProgram, viewProgram];
   const maskMesh = new Mesh(gl, { geometry, program: maskProgram });
   const viewMesh = new Mesh(gl, { geometry, program: viewProgram });
   const sampler = document.createElement("canvas");
   const sample = sampler.getContext("2d", { willReadFrequently: true });
-  if (
-    !sample ||
-    !gl.getProgramParameter(viewProgram.program, gl.LINK_STATUS) ||
-    !gl.getProgramParameter(maskProgram.program, gl.LINK_STATUS)
-  ) {
+  if (!sample) {
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     return inactiveController;
   }
@@ -254,9 +252,11 @@ export function createDitherVeil(
     height = 1,
     raf = 0,
     last = 0,
-    activeUntil = 0;
+    activeUntil = 0,
+    compileTimer = 0;
   let visible = true,
     exposed = true,
+    started = false,
     destroyed = false,
     presence = 0,
     resetTrail = false,
@@ -333,7 +333,7 @@ export function createDitherVeil(
     }
   };
   const wake = () => {
-    if (raf || destroyed || !visible || document.hidden) return;
+    if (raf || !started || destroyed || !visible || document.hidden) return;
     if (!last) last = performance.now();
     raf = requestAnimationFrame(frame);
   };
@@ -492,6 +492,7 @@ export function createDitherVeil(
     if (destroyed) return;
     destroyed = true;
     stop();
+    window.clearTimeout(compileTimer);
     resize.disconnect();
     intersection.disconnect();
     exposure?.destroy();
@@ -509,39 +510,49 @@ export function createDitherVeil(
     masks.forEach(deleteMask);
     gl.deleteTexture(imageTexture.texture);
     gl.deleteTexture(diffusedTexture.texture);
-    maskProgram.remove();
-    viewProgram.remove();
+    programs.forEach((program) => program.remove());
     geometry.remove();
     canvas.remove();
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
 
-  try {
-    host.appendChild(canvas);
-    layout();
-    resize.observe(host);
-    intersection.observe(host);
-    exposure = observeEffectVisibility(
-      host,
-      (next) => {
-        exposed = next;
-        visibility();
-      },
-      target,
-    );
-    window.addEventListener("pointermove", locate, { passive: true });
-    window.addEventListener("pointerout", out, { passive: true });
-    window.addEventListener("pointercancel", leave, { passive: true });
-    window.addEventListener("pointerup", up, { passive: true });
-    window.addEventListener("blur", leave);
-    window.addEventListener("scroll", syncPointer, { passive: true });
-    target.addEventListener("pointerdown", down, { passive: true });
-    document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("resize", onResize);
-    canvas.addEventListener("webglcontextlost", contextLost);
-  } catch {
-    destroy();
-  }
+  const start = () => {
+    if (programs.some((program) => program.compiling())) {
+      compileTimer = window.setTimeout(start, 50);
+      return;
+    }
+    try {
+      if (!programs.every((program) => program.complete()))
+        throw new Error("DitherVeil shader unavailable");
+      started = true;
+      host.appendChild(canvas);
+      layout();
+      resize.observe(host);
+      intersection.observe(host);
+      exposure = observeEffectVisibility(
+        host,
+        (next) => {
+          exposed = next;
+          visibility();
+        },
+        target,
+      );
+      window.addEventListener("pointermove", locate, { passive: true });
+      window.addEventListener("pointerout", out, { passive: true });
+      window.addEventListener("pointercancel", leave, { passive: true });
+      window.addEventListener("pointerup", up, { passive: true });
+      window.addEventListener("blur", leave);
+      window.addEventListener("scroll", syncPointer, { passive: true });
+      target.addEventListener("pointerdown", down, { passive: true });
+      document.addEventListener("visibilitychange", visibility);
+      window.addEventListener("resize", onResize);
+      canvas.addEventListener("webglcontextlost", contextLost);
+    } catch {
+      destroy();
+    }
+  };
+  // The original photo stays on screen until the shaders are compiled.
+  compileTimer = window.setTimeout(start, 50);
   return {
     destroy,
     setRevealProgress(progress) {

@@ -1,5 +1,6 @@
-import { Mesh, Program, Renderer, RenderTarget, Texture, Triangle } from "ogl";
+import { Mesh, Renderer, RenderTarget, Texture, Triangle } from "ogl";
 import type { OGLRenderingContext } from "ogl";
+import { DeferredProgram } from "./deferred-program";
 import { observeEffectVisibility } from "./effect-visibility";
 import { getPatternWaveBands } from "@/lib/pattern-wave-bands";
 import {
@@ -93,7 +94,8 @@ function buildAtlas(characters: string) {
   return { canvas, columns, lines, count: glyphs.length };
 }
 
-function createSurface(canvas: HTMLCanvasElement) {
+/** Submits the shaders without waiting: nothing draws until `complete()`. */
+function createSurface(canvas: HTMLCanvasElement, wave: number) {
   // Preflight avoids OGL attempting its WebGL1 fallback with GLSL 300 shaders.
   const context = canvas.getContext("webgl2", {
     alpha: true,
@@ -118,7 +120,7 @@ function createSurface(canvas: HTMLCanvasElement) {
   gl.clearColor(0, 0, 0, 0);
   const targets = new Set<RenderTarget>();
   const textures: Texture[] = [];
-  const programs: Program[] = [];
+  const programs: DeferredProgram[] = [];
   let geometry: Triangle | null = null;
   const disposeTarget = (target: RenderTarget) => {
     gl.deleteFramebuffer(target.buffer);
@@ -173,7 +175,7 @@ function createSurface(canvas: HTMLCanvasElement) {
       fragment: string,
       uniforms: Record<string, { value: number | number[] | Texture }>,
     ) => {
-      const program = new Program(gl, {
+      const program = new DeferredProgram(gl, {
         vertex: passVertex,
         fragment,
         uniforms,
@@ -181,8 +183,6 @@ function createSurface(canvas: HTMLCanvasElement) {
         depthWrite: false,
       });
       programs.push(program);
-      if (!gl.getProgramParameter(program.program, gl.LINK_STATUS))
-        throw new Error("PatternWaves shader unavailable");
       return program;
     };
 
@@ -202,7 +202,6 @@ function createSurface(canvas: HTMLCanvasElement) {
       uDpr: { value: 1 },
       uOrigin: { value: [0, 0] },
       uPitch: { value: [1, 1] },
-      uWave: { value: 0 },
       uTime: { value: 0 },
       uUnit: { value: WAVE_UNIT },
       uHeading: { value: [1, 0] },
@@ -221,7 +220,7 @@ function createSurface(canvas: HTMLCanvasElement) {
     };
     const fieldMesh = new Mesh(gl, {
       geometry,
-      program: programFor(fieldFragment, fieldUniforms),
+      program: programFor(fieldFragment(wave), fieldUniforms),
     });
     const rippleUniforms = {
       tState: { value: blank },
@@ -404,7 +403,6 @@ function createSurface(canvas: HTMLCanvasElement) {
       fieldUniforms.uDpr.value = dpr;
       fieldUniforms.uOrigin.value = origin;
       fieldUniforms.uPitch.value = [pitchX, pitchY];
-      fieldUniforms.uWave.value = WAVES[s.wave];
       fieldUniforms.uUnit.value = WAVE_UNIT * clamp(s.scale, 0.2, 5);
       fieldUniforms.uHeading.value = [Math.cos(heading), Math.sin(heading)];
       fieldUniforms.uDepth.value = clamp(s.depth, 0, 1.5);
@@ -479,7 +477,17 @@ function createSurface(canvas: HTMLCanvasElement) {
       markUniforms.uTerrainProgress.value = terrain;
       renderer.render({ scene: markMesh });
     };
-    return { draw, resize, clear, destroy, hasRipples: () => !!ripple };
+    let linked = false;
+    return {
+      compiling: () => programs.some((program) => program.compiling()),
+      complete: () =>
+        (linked ||= programs.every((program) => program.complete())),
+      draw,
+      resize,
+      clear,
+      destroy,
+      hasRipples: () => !!ripple,
+    };
   } catch {
     destroy();
     return null;
@@ -500,6 +508,9 @@ export function createPatternWaves(
     [0.894, 0.918, 0.91, 1],
   );
   let surface: ReturnType<typeof createSurface> = null;
+  // False while compiling, after a failure and without a context.
+  let compiled = false;
+  let compileTimer = 0;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = window.matchMedia("(pointer: coarse)");
   let width = 1;
@@ -509,8 +520,6 @@ export function createPatternWaves(
   let visible = false;
   let exposed = true;
   let alive = true;
-  let lost = false;
-  let failed = false;
   let raf = 0;
   let last = 0;
   let time = 0;
@@ -534,8 +543,7 @@ export function createPatternWaves(
   };
   const canDraw = () =>
     alive &&
-    !lost &&
-    !failed &&
+    compiled &&
     visible &&
     exposed &&
     hasArea &&
@@ -553,11 +561,15 @@ export function createPatternWaves(
     pointer.placed = false;
     pointer.burst = 0;
   };
-  const fail = () => {
+  /** Whatever replaces this surface starts from scratch. */
+  const release = () => {
     pause();
-    failed = true;
+    window.clearTimeout(compileTimer);
     surface?.destroy();
     surface = null;
+    compiled = false;
+    needsResize = true;
+    dirty = true;
     delete container.dataset.patternReady;
   };
   const frame = (now: number) => {
@@ -571,9 +583,9 @@ export function createPatternWaves(
     let rippleActive = false;
     if (dirty || elapsed >= FRAME_MS - 0.5) {
       try {
-        surface ??= createSurface(canvas);
-        if (!surface) {
-          fail();
+        // Asked this late, a browser that cannot be polled waits the least.
+        if (!surface?.complete()) {
+          release();
           return;
         }
         if (needsResize) {
@@ -615,7 +627,7 @@ export function createPatternWaves(
         dirty = false;
         last = now;
       } catch {
-        fail();
+        release();
         return;
       }
     } else rippleActive = !motion.matches && now < rippleUntil;
@@ -625,6 +637,20 @@ export function createPatternWaves(
   };
   const wake = () => {
     if (!raf && canDraw()) raf = requestAnimationFrame(frame);
+  };
+  const finishCompiling = () => {
+    if (surface?.compiling()) {
+      compileTimer = window.setTimeout(finishCompiling, 50);
+      return;
+    }
+    compiled = true;
+    wake();
+  };
+  /** Compiles under the loader, so the Hero never waits for the driver. */
+  const prepare = () => {
+    if (!alive || surface) return;
+    surface = createSurface(canvas, WAVES[settings.wave]);
+    if (surface) finishCompiling();
   };
   const availability = () => {
     if (!canDraw()) {
@@ -732,18 +758,7 @@ export function createPatternWaves(
   };
   const onContextLost = (event: Event) => {
     event.preventDefault();
-    lost = true;
-    pause();
-    surface?.destroy();
-    surface = null;
-    delete container.dataset.patternReady;
-  };
-  const onContextRestored = () => {
-    lost = false;
-    failed = false;
-    needsResize = true;
-    dirty = true;
-    availability();
+    release();
   };
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
@@ -768,7 +783,7 @@ export function createPatternWaves(
   motion.addEventListener("change", onMotion);
   coarse.addEventListener("change", resize);
   canvas.addEventListener("webglcontextlost", onContextLost);
-  canvas.addEventListener("webglcontextrestored", onContextRestored);
+  canvas.addEventListener("webglcontextrestored", prepare);
   window.addEventListener("resize", resize, { passive: true });
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerdown", onDown, { passive: true });
@@ -779,6 +794,12 @@ export function createPatternWaves(
   if (exit === 1) container.dataset.patternExited = "";
   resize();
   availability();
+  // After hydration, whose frame is already long. The timer is for browsers
+  // without idle tasks.
+  const whenIdle =
+    window.requestIdleCallback ??
+    ((run: () => void) => window.setTimeout(run, 50));
+  whenIdle(prepare, { timeout: 500 });
 
   return {
     update(next) {
@@ -798,6 +819,10 @@ export function createPatternWaves(
         color = parseColor(settings.color, color);
       if (previous.backgroundColor !== settings.backgroundColor)
         background = parseColor(settings.backgroundColor, background);
+      if (surface && previous.wave !== settings.wave) {
+        release();
+        prepare();
+      }
       dirty = true;
       if (!canDraw()) {
         pause();
@@ -816,7 +841,7 @@ export function createPatternWaves(
         // Hiding also covers a lost/unavailable context without a stale last frame.
         pause();
         container.dataset.patternExited = "";
-        if (surface && !lost) surface.clear();
+        surface?.clear();
       } else {
         delete container.dataset.patternExited;
         wake();
@@ -832,7 +857,7 @@ export function createPatternWaves(
     },
     destroy() {
       alive = false;
-      pause();
+      release();
       resizeObserver.disconnect();
       intersection.disconnect();
       exposure.destroy();
@@ -840,7 +865,7 @@ export function createPatternWaves(
       motion.removeEventListener("change", onMotion);
       coarse.removeEventListener("change", resize);
       canvas.removeEventListener("webglcontextlost", onContextLost);
-      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      canvas.removeEventListener("webglcontextrestored", prepare);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
@@ -848,9 +873,6 @@ export function createPatternWaves(
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onLeave);
       window.removeEventListener("blur", onLeave);
-      surface?.destroy();
-      surface = null;
-      delete container.dataset.patternReady;
       delete container.dataset.patternExited;
       // React Strict Mode reuses this canvas: never force WEBGL_lose_context.
     },

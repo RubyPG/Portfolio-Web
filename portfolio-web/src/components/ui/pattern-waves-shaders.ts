@@ -1,8 +1,9 @@
 /**
  * React Bits PatternWaves, source supplied by the user (JavaScript + CSS).
  * Copyright (c) 2026 David Haz. See LICENSE-react-bits.md.
- * The field/ripple shaders are unchanged. Only final mark coordinates gain
- * the reversible nine-band exit; there is still one shared surface and canvas.
+ * The ripple shader is unchanged and the field paints the same pixels, written
+ * to compile faster. Only final mark coordinates gain the reversible nine-band
+ * exit; there is still one shared surface and canvas.
  */
 
 export const passVertex = `#version 300 es
@@ -12,14 +13,17 @@ void main() {
 }
 `;
 
-export const fieldFragment = `#version 300 es
+/**
+ * One program per wave, with the five heights in a loop. Spelling out the three
+ * waves five times took seconds to compile and stalled the first draw as well.
+ */
+export const fieldFragment = (wave: number) => `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 uSize;
 uniform float uDpr;
 uniform vec2 uOrigin;
 uniform vec2 uPitch;
-uniform int uWave;
 uniform float uTime;
 uniform float uUnit;
 uniform vec2 uHeading;
@@ -37,6 +41,7 @@ uniform sampler2D tRipple;
 uniform float uRipple;
 out vec4 fragColor;
 
+const int WAVE = ${wave};
 const float FOLDS = 5.5;
 
 uvec3 scramble(uvec3 v) {
@@ -82,7 +87,7 @@ vec2 turn(vec2 v, float angle) {
 }
 
 float surface(vec2 p, float t) {
-  if (uWave == 0) {
+  if (WAVE == 0) {
     vec2 side = vec2(-uHeading.y, uHeading.x);
     float u = dot(p, uHeading);
     float v = dot(p, side);
@@ -93,7 +98,7 @@ float surface(vec2 p, float t) {
     float ripple = 0.16 * sin(u * FOLDS * 2.5 + bend * 1.9 - t * 0.9 + 2.1);
     return (fold + ripple) * swell;
   }
-  if (uWave == 1) {
+  if (WAVE == 1) {
     float bend = gradientNoise(vec3(p * 0.6, t * 0.05)) * 0.6;
     float phase = dot(p, uHeading) * 15.0 + bend * 2.2 - t * 1.4;
     float swell = sin(phase) + 0.3 * sin(2.0 * phase - 0.8);
@@ -117,9 +122,12 @@ void main() {
   vec2 css = center / uDpr;
   vec2 uv = css / uSize;
   float e = max(uPitch.y / uDpr, 4.0);
-  float h = heightAt(css);
-  float hx = (heightAt(css + vec2(e, 0.0)) - heightAt(css - vec2(e, 0.0))) / (2.0 * e);
-  float hy = (heightAt(css + vec2(0.0, e)) - heightAt(css - vec2(0.0, e))) / (2.0 * e);
+  vec2 offsets[5] = vec2[5](vec2(0.0), vec2(e, 0.0), vec2(-e, 0.0), vec2(0.0, e), vec2(0.0, -e));
+  float heights[5];
+  for (int i = 0; i < 5; i++) heights[i] = heightAt(css + offsets[i]);
+  float h = heights[0];
+  float hx = (heights[1] - heights[2]) / (2.0 * e);
+  float hy = (heights[3] - heights[4]) / (2.0 * e);
   vec2 grad = vec2(hx, hy) * uUnit * uDepth * 0.4;
   vec3 n = normalize(vec3(-grad, 1.0));
 

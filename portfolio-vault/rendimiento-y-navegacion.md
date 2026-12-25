@@ -8,6 +8,29 @@
 - El menú suspende la interacción con la escena. Tiene cierre por Escape, control de foco y alternativa inmediata con movimiento reducido. Navegar desde una ficha abierta limpia la ficha y su selección para recuperar el mapa de proyectos.
 - Subir el nuevo portfolio a `RubyPG/Portfolio-Web`, directamente sobre `main`, conservando el historial anterior. Se versionan `portfolio-web/`, `portfolio-vault/` y las normas/documentación de raíz. `_archive/`, `_temp/`, dependencias, compilados y secretos quedan excluidos.
 
+## Parón de la portada en la primera visita · 25 de diciembre de 2026
+
+Con Chrome en Windows, la portada se quedaba congelada entre 1,5 y 5 s justo al irse la pantalla de carga. La entrada del Hero ocurría durante el parón y no llegaba a verse.
+
+- **Causa:** las ondas creaban sus tres programas WebGL en su primer fotograma y preguntaban enseguida si estaban listos. Esa pregunta (`LINK_STATUS`) detiene la página hasta que Windows termina de compilarlos, y OGL también la hace dentro de su constructor `Program`. El retrato hacía lo mismo bajo la carga, con esperas de menos de 30 ms. Chrome guarda el resultado en el perfil, por eso se notaba sobre todo en la primera visita.
+- **Segunda causa:** el shader del campo escribía cinco veces una función con las tres ondas posibles. Tardaba unos 1,7–2,1 s en compilar y, aun esperándolo, su primer dibujo volvía a detener la página; también en la segunda visita.
+- **Cambio:** [`DeferredProgram`](../portfolio-web/src/components/ui/deferred-program.ts) envía los shaders sin preguntar nada. Ondas y retrato consultan cada 50 ms un aviso que no bloquea (`KHR_parallel_shader_compile`, como el radar) y no dibujan hasta recibirlo. Las ondas se preparan bajo la pantalla de carga; la foto original sigue visible hasta que el retrato está listo. El shader del campo lleva ahora una sola onda y calcula las cinco alturas en un bucle: compila en 0,1–0,2 s.
+- **Si algo falla:** sin WebGL2 o con un shader defectuoso, la portada funciona como antes, con la foto y sin ondas. En un navegador sin ese aviso, las ondas preguntan justo antes de dibujar. Comprobado en Chrome quitando WebGL, rompiendo los shaders, ocultando el aviso y perdiendo el contexto: igual que la versión anterior.
+
+| Primera visita: mayor salto entre fotogramas al irse la carga | Antes | Después |
+| --- | --- | --- |
+| 1366 × 700 | 1,5–4,6 s | 37–49 ms |
+| 1440 × 900 | 1,9–2,6 s | 44–46 ms |
+| Móvil simulado, 390 × 844 | 2,0–4,3 s | 39–46 ms |
+| Movimiento reducido, 1440 × 900 | 1,8–2,5 s | 154–192 ms, del terreno y la hidratación |
+| Segunda visita | 270–393 ms | 22–27 ms |
+
+Chrome headless en Windows con gráfica integrada Intel (Direct3D 11), exportación estática y un perfil nuevo en cada primera visita. Son datos de un solo equipo. En 10 visitas a 1366 × 700, ninguna llamada de estos shaders detiene la página 2 ms o más; antes, 2,1–2,2 s.
+
+- **Mismo aspecto:** el shader anterior y el nuevo pintan 72 imágenes idénticas byte a byte en cada uno de los cuatro motores probados (Direct3D 11, OpenGL, Vulkan y por software). Las capturas de la portada difieren lo mismo que dos capturas de la versión anterior entre sí. Entrada del Hero, ida y vuelta a Proyectos, menú, ficha y movimiento reducido, comprobados sin cambios y sin avisos en consola. Duraciones y curvas no cambian. JS inicial: +1,3 KB (+0,4 KB gzip).
+- **Pruebas:** `tests/deferred-program.test.cjs` monta los dos motores con OGL real sobre una GPU simulada y falla si alguien hace una pregunta que bloquea mientras se compila.
+- **Pendiente:** el terreno (`topography-engine.js`) todavía pregunta por sus tres programas al enlazarlos: un salto de unos 130–190 ms, bajo la pantalla de carga o, con movimiento reducido, justo después. Falta probar en un móvil real, en Safari y en Firefox.
+
 ## Tirón de Mi stack → Sobre mí · 24 de diciembre de 2026
 
 Rubén nota un tirón en este paso. Repaso de todas las transiciones, el menú y la ficha.

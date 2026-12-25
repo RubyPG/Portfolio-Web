@@ -18,6 +18,9 @@ vm.runInNewContext(compile("src/components/ui/pattern-waves-settings.ts"), {
   exports: settings.exports,
 });
 const frames = new Map();
+const timers = new Map();
+const idle = [];
+const gpu = { compiling: false, linked: true };
 let counter = 0,
   now = 0,
   observer,
@@ -43,6 +46,16 @@ const window = Object.assign(new EventTarget(), {
   devicePixelRatio: 2,
   matchMedia(query) {
     return query.includes("reduced") ? motion : coarse;
+  },
+  setTimeout(fn) {
+    timers.set(++counter, fn);
+    return counter;
+  },
+  clearTimeout(id) {
+    timers.delete(id);
+  },
+  requestIdleCallback(fn) {
+    idle.push(fn);
   },
 });
 const document = Object.assign(new EventTarget(), {
@@ -89,10 +102,27 @@ const container = Object.assign(new EventTarget(), {
   },
 });
 const canvas = new EventTarget();
-const calls = { draw: [], clear: 0, destroy: 0, resize: [], surfaces: 0 };
-const fakeSurface = () => {
+const calls = {
+  draw: [],
+  clear: 0,
+  destroy: 0,
+  resize: [],
+  surfaces: 0,
+  waves: [],
+  statusReads: 0,
+};
+const fakeSurface = (_canvas, wave) => {
   calls.surfaces++;
+  calls.waves.push(wave);
   return {
+    compiling() {
+      return gpu.compiling;
+    },
+    // The question that freezes the page if the driver has not finished.
+    complete() {
+      calls.statusReads++;
+      return gpu.linked;
+    },
     draw(...args) {
       calls.draw.push(args);
     },
@@ -172,9 +202,14 @@ vm.runInNewContext(
     "\ncreateSurface = fakeSurface;",
   sandbox,
 );
-const c = moduleObject.exports.createPatternWaves(container, canvas, {
-  active: false,
-});
+const { createPatternWaves } = moduleObject.exports;
+const c = createPatternWaves(container, canvas, { active: false });
+const runIdle = () => idle.splice(0).forEach((fn) => fn());
+const runTimers = () => {
+  const batch = [...timers.values()];
+  timers.clear();
+  batch.forEach((fn) => fn());
+};
 const flush = (elapsed = 34) => {
   now += elapsed;
   const batch = [...frames.values()];
@@ -182,7 +217,11 @@ const flush = (elapsed = 34) => {
   batch.forEach((fn) => fn(now));
 };
 observer.callback([{ isIntersecting: true }]);
+assert.equal(calls.surfaces, 0, "hydration does not wait for a GPU context");
+runIdle();
+assert.equal(calls.surfaces, 1, "shaders compile under the loader");
 assert.equal(frames.size, 0, "loader does not start rendering");
+assert.equal(calls.statusReads, 0, "the link status is read when drawing");
 c.update({ active: true });
 flush();
 assert.equal(calls.surfaces, 1);
@@ -362,6 +401,7 @@ observer.callback([{ isIntersecting: false }]);
 assert.equal(frames.size, 0, "offscreen pauses");
 observer.callback([{ isIntersecting: true }]);
 flush();
+const resizes = calls.resize.length;
 let prevented = false;
 canvas.emit("webglcontextlost", {
   preventDefault() {
@@ -373,6 +413,7 @@ assert.equal(frames.size, 0);
 canvas.emit("webglcontextrestored");
 flush();
 assert.equal(calls.surfaces, 2, "restoration recreates only the lost surface");
+assert.equal(calls.resize.length, resizes + 1, "with its current size");
 c.destroy();
 assert.equal(frames.size, 0);
 assert.equal(window.handlers.size, 0);
@@ -382,6 +423,99 @@ assert.equal(motion.handlers.size, 0);
 assert.equal(observer.disconnected, true);
 assert.equal(resizeObserver.disconnected, true);
 assert.equal(mutationObserver.disconnected, true);
+
+// First visit: the loader leaves while the driver is still compiling. Whatever
+// happens meanwhile, the page neither draws nor asks for the link status.
+hero.inert = false;
+const mount = () => {
+  const controller = createPatternWaves(container, canvas, { active: true });
+  observer.callback([{ isIntersecting: true }]);
+  runIdle();
+  return controller;
+};
+gpu.compiling = true;
+const slow = mount();
+let draws = calls.draw.length;
+const { statusReads } = calls;
+for (let i = 1; i <= 5; i++) {
+  container.clientWidth = 390 + i;
+  resizeObserver.callback();
+  window.emit("pointermove", { clientX: i, clientY: i });
+  slow.setTerrainProgress(i / 10);
+  slow.update({ active: i % 2 === 1 });
+  runTimers();
+  assert.equal(frames.size, 0, "no frame is requested while compiling");
+}
+assert.equal(calls.draw.length, draws);
+assert.equal(calls.statusReads, statusReads, "nothing blocks the page");
+assert.ok(!("patternReady" in container.dataset));
+gpu.compiling = false;
+runTimers();
+assert.equal(timers.size, 0, "polling ends with the compilation");
+flush();
+assert.equal(calls.draw.length, draws + 1);
+assert.equal(calls.resize.at(-1)[0], 395, "the latest size is drawn");
+assert.equal(calls.draw.at(-1)[9], 0.5, "and the latest terrain");
+assert.ok("patternReady" in container.dataset);
+
+// The wave is part of the shader: another one compiles again, as after a loss.
+const surfaces = calls.surfaces;
+gpu.compiling = true;
+slow.update({ wave: "ripple" });
+assert.equal(calls.surfaces, surfaces + 1);
+assert.notEqual(calls.waves.at(-1), calls.waves.at(-2));
+assert.equal(frames.size, 0);
+assert.ok(!("patternReady" in container.dataset));
+canvas.emit("webglcontextlost", { preventDefault() {} });
+assert.equal(timers.size, 0, "a lost context stops polling");
+canvas.emit("webglcontextrestored");
+assert.equal(timers.size, 1);
+assert.equal(calls.waves.at(-1), calls.waves.at(-2), "the wave is kept");
+slow.destroy();
+assert.equal(timers.size, 0, "unmounting stops polling");
+assert.equal(calls.destroy, calls.surfaces, "every surface is released");
+
+// Reduced motion waits the same way, and then draws its only frame.
+motion.matches = true;
+const still = mount();
+draws = calls.draw.length;
+runTimers();
+gpu.compiling = false;
+runTimers();
+flush();
+flush();
+assert.equal(calls.draw.length, draws + 1);
+assert.equal(calls.draw.at(-1)[4], 1, "without an entrance");
+assert.equal(frames.size, 0);
+still.destroy();
+motion.matches = false;
+
+// A failed shader leaves the page without waves, as before.
+gpu.linked = false;
+const broken = mount();
+draws = calls.draw.length;
+flush();
+broken.setTerrainProgress(0.5);
+flush();
+assert.equal(calls.draw.length, draws);
+assert.equal(frames.size, 0);
+assert.ok(!("patternReady" in container.dataset));
+broken.destroy();
+gpu.linked = true;
+
+// Unmounting before the idle task creates no context. Browsers without idle
+// tasks prepare the waves with a timer.
+const before = calls.surfaces;
+createPatternWaves(container, canvas, {}).destroy();
+runIdle();
+assert.equal(calls.surfaces, before);
+window.requestIdleCallback = undefined;
+const older = mount();
+assert.equal(calls.surfaces, before);
+runTimers();
+assert.equal(calls.surfaces, before + 1);
+older.destroy();
+assert.equal(calls.destroy, calls.surfaces);
 console.log(
-  "PASS: PatternWaves lifecycle and real visibility observer: inert Hero fade keeps moving without deformation; menu/hidden/inactive pause; reverse, reduced motion and cleanup; 100 pointer events/1 bounds read; 60 transforms/0 style reads; 30 draws/60 refreshes. GPU stand-in, no visual assertions.",
+  "PASS: PatternWaves lifecycle and real visibility observer: inert Hero fade keeps moving without deformation; menu/hidden/inactive pause; reverse, reduced motion and cleanup; 100 pointer events/1 bounds read; 60 transforms/0 style reads; 30 draws/60 refreshes; no draw or link status read while shaders compile. GPU stand-in, no visual assertions.",
 );

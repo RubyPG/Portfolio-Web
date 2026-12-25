@@ -36,8 +36,10 @@ class Target {
   }
 }
 
-function setup(t) {
+function setup(t, { compiling = false, linked = true } = {}) {
+  const gpu = { compiling, linked, statusReads: 0 };
   const frames = new Map();
+  const timers = new Map();
   const mutations = [];
   const intersections = [];
   const sizes = [];
@@ -108,6 +110,11 @@ function setup(t) {
     innerHeight: 600,
     scrollX: 0,
     scrollY: 0,
+    setTimeout(callback) {
+      timers.set(++token, callback);
+      return token;
+    },
+    clearTimeout: (id) => timers.delete(id),
   });
   const gl = {
     LINEAR: 1,
@@ -116,11 +123,9 @@ function setup(t) {
     RGBA: 4,
     RGBA16F: 5,
     HALF_FLOAT: 6,
-    LINK_STATUS: 7,
     clearColor() {},
     deleteTexture() {},
     deleteFramebuffer() {},
-    getProgramParameter: () => true,
     getExtension: (name) =>
       name === "WEBGL_lose_context" ? { loseContext() {} } : {},
   };
@@ -174,10 +179,17 @@ function setup(t) {
         });
     }
   }
-  class Program {
+  class DeferredProgram {
     constructor(_gl, options) {
       this.uniforms = options.uniforms;
-      this.program = {};
+    }
+    compiling() {
+      return gpu.compiling;
+    }
+    // The question that freezes the page if the driver has not finished.
+    complete() {
+      gpu.statusReads++;
+      return gpu.linked;
     }
     remove() {}
   }
@@ -234,7 +246,9 @@ function setup(t) {
         this.callback = callback;
         intersections.push(this);
       }
-      observe() {}
+      observe() {
+        this.observing = true;
+      }
       disconnect() {
         this.disconnected = true;
       }
@@ -263,7 +277,8 @@ function setup(t) {
     module: loaded,
     require(name) {
       if (name === "ogl")
-        return { Renderer, Program, Mesh, Triangle, Texture, RenderTarget };
+        return { Renderer, Mesh, Triangle, Texture, RenderTarget };
+      if (name.includes("deferred-program")) return { DeferredProgram };
       if (name.includes("effect-visibility")) return visibility.exports;
       throw Error("Unexpected dependency: " + name);
     },
@@ -298,12 +313,22 @@ function setup(t) {
       if (!observer.disconnected)
         observer.callback([{ target: element, attributeName }]);
   };
-  for (const observer of intersections)
-    observer.callback([{ isIntersecting: true }]);
+  const runTimers = () => {
+    const callbacks = [...timers.values()];
+    timers.clear();
+    callbacks.forEach((callback) => callback());
+    for (const observer of intersections)
+      if (observer.observing) observer.callback([{ isIntersecting: true }]);
+  };
+  runTimers();
   flush();
   settle();
   return {
     controller,
+    gpu,
+    timers,
+    runTimers,
+    canvas: tracked.find((element) => element.name === "canvas"),
     hero,
     scene,
     host,
@@ -333,6 +358,50 @@ function setup(t) {
     },
   };
 }
+
+test("the photo stays while the driver compiles, and nothing asks it to finish", (t) => {
+  const f = setup(t, { compiling: true });
+  for (let i = 1; i <= 5; i++) {
+    f.controller.setRevealProgress(i / 10);
+    f.move();
+    f.runTimers();
+    assert.equal(f.frames.size, 0);
+  }
+  assert.equal(f.gpu.statusReads, 0);
+  assert.equal(f.draws.length, 0);
+  assert.equal(f.ready, 0);
+  assert.equal(f.canvas.parentElement, null, "the empty canvas is not shown");
+  f.gpu.compiling = false;
+  f.runTimers();
+  assert.equal(f.timers.size, 0, "polling ends with the compilation");
+  assert.equal(f.canvas.parentElement, f.host);
+  assert.equal(f.ready, 0, "the photo leaves once the veil is drawn");
+  f.flush();
+  assert.equal(f.ready, 1);
+  const { uRevealProgress } = f.draws.at(-1).program.uniforms;
+  assert.equal(uRevealProgress.value, 0.5, "the reveal has not been lost");
+});
+
+test("a failed shader or an early unmount leave the photo and nothing running", (t) => {
+  const failed = setup(t, { linked: false });
+  const gone = setup(t, { compiling: true });
+  gone.controller.destroy();
+  gone.gpu.compiling = false;
+  gone.runTimers();
+  for (const f of [failed, gone]) {
+    f.controller.setRevealProgress(1);
+    f.move();
+    assert.equal(f.frames.size, 0);
+    assert.equal(f.timers.size, 0);
+    assert.equal(f.draws.length, 0);
+    assert.equal(f.ready, 0);
+    assert.equal(f.fallback, 1);
+    assert.equal(f.canvas.parentElement, null);
+    assert.equal(f.window.listenerCount(), 0);
+    assert.equal(f.document.listenerCount(), 0);
+  }
+  assert.equal(gone.gpu.statusReads, 0);
+});
 
 test("DitherVeil starts a long-idle hover below 20% and reveals progressively", (t) => {
   const f = setup(t);
