@@ -1,0 +1,21 @@
+.phone {
+  container-type: inline-size;
+}
+
+.body {
+  padding: 3cqw;
+  border-radius: 15cqw;
+  background: #0b1626;
+  box-shadow: 0 28px 48px -20px rgb(6 34 74 / 55%);
+}
+
+.glass {
+  overflow: hidden;
+  border-radius: 12cqw;
+}
+
+.glass img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

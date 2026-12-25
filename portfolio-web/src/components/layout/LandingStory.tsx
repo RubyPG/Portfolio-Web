@@ -798,6 +798,30 @@ export function LandingStory({
     };
   }, [ready]);
 
+  const navigate = async (section: MenuSection) => {
+    if (menuNavigate.current) return menuNavigate.current(section);
+    // Reduced motion uses the real document and anchor destinations.
+    showcase.current?.resetForNavigation();
+    // Let an inline detail unmount and release its document scroll lock.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+    const id = menuAnchors[section];
+    const destination = document.getElementById(id);
+    destination?.scrollIntoView({ behavior: "instant", block: "start" });
+    if (destination) {
+      destination.tabIndex = -1;
+      if (menuOpen.current) nativeMenuFocus.current = destination;
+      else destination.focus({ preventScroll: true });
+    }
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${window.location.search}#${id}`,
+    );
+    setMenuSection(section);
+  };
+
   return (
     <div ref={root} className={styles.story} tabIndex={-1}>
       <StaggeredMenu
@@ -826,29 +850,7 @@ export function LandingStory({
             nativeMenuFocus.current = null;
           }
         }}
-        onNavigate={async (section) => {
-          if (menuNavigate.current) return menuNavigate.current(section);
-          // Reduced motion uses the real document and anchor destinations.
-          showcase.current?.resetForNavigation();
-          // Let an inline detail unmount and release its document scroll lock.
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-          const id = menuAnchors[section];
-          const destination = document.getElementById(id);
-          destination?.scrollIntoView({ behavior: "instant", block: "start" });
-          if (destination) {
-            destination.tabIndex = -1;
-            if (menuOpen.current) nativeMenuFocus.current = destination;
-            else destination.focus({ preventScroll: true });
-          }
-          window.history.replaceState(
-            window.history.state,
-            "",
-            `${window.location.pathname}${window.location.search}#${id}`,
-          );
-          setMenuSection(section);
-        }}
+        onNavigate={navigate}
       />
       <div ref={stage} className={styles.stage}>
         <div ref={surface} className={styles.surface} data-scene-surface>
@@ -869,6 +871,7 @@ export function LandingStory({
             <div data-project-environment>
               <ProjectShowcase
                 ref={showcase}
+                onContact={() => void navigate("contact")}
                 onDetailChange={(open) => {
                   detailIsOpen.current = open;
                   detailMode.current(open);

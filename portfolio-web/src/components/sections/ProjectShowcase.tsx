@@ -15,6 +15,7 @@ import {
   isViewportZoomed,
 } from "@/lib/scene-input";
 import { projects } from "@/data/projects";
+import { preloadCaseStudy } from "@/components/case-studies";
 import { ProjectDetail, type ProjectDetailRect } from "./ProjectDetail";
 import { ProjectPreview, type ProjectPreviewHandle } from "./ProjectPreview";
 import {
@@ -50,8 +51,13 @@ export const ProjectShowcase = forwardRef<
     onReady?: () => void;
     onDetailChange?: (open: boolean) => void;
     onProjectChange?: (index: number) => void;
+    /** Leaves an open project for the contact section. */
+    onContact?: () => void;
   }
->(function ProjectShowcase({ onReady, onDetailChange, onProjectChange }, ref) {
+>(function ProjectShowcase(
+  { onReady, onDetailChange, onProjectChange, onContact },
+  ref,
+) {
   const section = useRef<HTMLElement>(null);
   const atlas = useRef<HTMLDivElement>(null);
   const gallery = useRef<HTMLDivElement>(null);
@@ -241,6 +247,7 @@ export const ProjectShowcase = forwardRef<
       setFocusSettled(false);
       setFocused(index);
       callbacks.current.onProjectChange?.(index);
+      preloadCaseStudy(projects[index].slug);
     },
     [captureSource],
   );
@@ -779,6 +786,7 @@ export const ProjectShowcase = forwardRef<
               ?.focus({ preventScroll: true })
           }
           onExited={exitDetail}
+          onContact={onContact}
         />
       )}
     </section>

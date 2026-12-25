@@ -6,6 +6,8 @@ Base inicial del 18 de octubre de 2026: Next.js y paleta aportada por Rubén. La
 
 Petición confirmada: una plantilla común mientras se define cada ficha, con contenido breve y una galería de imágenes y vídeos. Se amplía la ficha integrada conservando tipografía, colores, apertura y regreso al mapa. La galería ocupa el espacio principal; la acompañan descripción, rol y tecnologías conocidas. El texto de prueba se identifica como provisional, sin inventar experiencia, resultados ni tecnologías. Se retiran «Qué resuelve» y «Mi aportación» del resumen previo.
 
+Desde el 25 de diciembre de 2026, Loops n’ Grooves no usa esta plantilla: tiene su [propia presentación](presentacion-loops-grooves.md). Sophos sí la usa.
+
 ### Añadir imágenes y vídeos
 
 Colocar los archivos directamente en la carpeta del proyecto:
@@ -14,6 +16,8 @@ Colocar los archivos directamente en la carpeta del proyecto:
 | --- | --- |
 | Sophos | `portfolio-web/public/media/projects/sophos/` |
 | Loops n’ Grooves | `portfolio-web/public/media/projects/loops-grooves/` |
+
+En Loops n’ Grooves, esa carpeta solo da la imagen del mapa. Las capturas de su presentación están en `caso/`, que la galería no lee.
 
 Los vídeos aparecen primero. Dentro de cada grupo se usa orden alfanumérico natural, sin distinguir mayúsculas: `2` va antes que `10`. Por ejemplo, `01-demo.mp4`, `02-recorrido.webm`, `01-inicio.webp`, `02-detalle.png`. Se admiten espacios y acentos; las rutas se codifican y respetan el prefijo de GitHub Pages.
 
@@ -155,13 +159,13 @@ Petición del 19 de octubre de 2026: mostrar el componente CallChip de React Bit
 
 ## Transición de scroll y sección de proyectos
 
-`ProjectShowcase` presenta los dos proyectos como puntos del terreno: Sophos primero, Loops n’ Grooves después. Escritorio usa posiciones escalonadas, móvil las distribuye verticalmente. Los logos son los archivos originales, sin recolorear ni inventar proyectos.
+`ProjectShowcase` presenta los dos proyectos como puntos del terreno: Sophos primero, Loops n’ Grooves después. Escritorio usa posiciones escalonadas, móvil las distribuye verticalmente. Los logos son los archivos originales, sin recolorear ni inventar proyectos. El de Loops n’ Grooves es el actual de la tienda desde el 25 de diciembre de 2026.
 
 Al pulsar un SVG, este viaja a la cabecera de la captura. Se mantienen el marco con el degradado propio, «Qué resuelve», «Mi aportación», tecnologías disponibles y «Ver proyecto». El terreno conserva su intensidad al seleccionar: se elimina el velo Pebble de pantalla, manteniendo el blanco únicamente dentro del marco/captura. «Cerrar» o Escape invierten la selección y devuelven el foco al proyecto elegido.
 
 La ficha `ProjectDetail` conserva el comportamiento aprobado: expansión del marco y logo persistente junto al título, texto con scroll interior y regreso a la misma selección. Se abre por botón o un gesto nuevo desde la preselección estable; al cerrar no se reabre por inercia. La ficha y el menú usan anime.js con los mismos tiempos y curvas que su versión anterior en GSAP. ProjectPreview recibe el mismo progreso de selección sin un motor adicional.
 
-Las capturas reales siguen pendientes; se conserva `capturas/sin-captura.svg` con un texto explícito. No se atribuyen tecnologías sin confirmar a Sophos. «Diseño y desarrollo completos.» está confirmado para ambos proyectos.
+Las capturas reales de Sophos siguen pendientes; se conserva `capturas/sin-captura.svg` con un texto explícito. No se le atribuyen tecnologías sin confirmar. «Diseño y desarrollo completos.» está confirmado para ambos proyectos.
 
 Implementación: [ProjectShowcase](../portfolio-web/src/components/sections/ProjectShowcase.tsx), [ProjectPreview](../portfolio-web/src/components/sections/ProjectPreview.tsx), [ProjectDetail](../portfolio-web/src/components/sections/ProjectDetail.tsx), [datos](../portfolio-web/src/data/projects.ts) y [geometría compartida](../portfolio-web/src/lib/project-preview.ts).
 

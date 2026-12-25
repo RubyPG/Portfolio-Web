@@ -1,0 +1,177 @@
+.bar {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--player-height);
+  padding: 0 var(--case-inset) env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--lng-line);
+  background: #fff;
+  color: var(--lng);
+}
+
+.toggle,
+.next {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.toggle {
+  background: var(--lng);
+  color: #fff;
+}
+
+.next {
+  background: none;
+  color: var(--lng);
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  flex: 1;
+  min-width: 0;
+}
+
+.parts button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lng-muted);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.line {
+  overflow: hidden;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--lng-line);
+}
+
+.line span {
+  display: block;
+  height: 100%;
+  background: var(--lng);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parts [data-current] button {
+  color: var(--lng);
+  font-weight: 700;
+}
+
+.bar button:focus-visible {
+  outline: 2px solid var(--lng);
+  outline-offset: 2px;
+}
+
+.now,
+.next {
+  display: none;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    background: var(--lng-night);
+  }
+
+  .parts button:hover {
+    color: var(--lng);
+  }
+}
+
+/* No room for the names: a single line with the part that is on screen. */
+@media (max-width: 899px) {
+  .bar {
+    gap: 12px;
+  }
+
+  .parts {
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    gap: 2px;
+    height: 5px;
+    pointer-events: none;
+  }
+
+  .parts button {
+    justify-content: start;
+  }
+
+  .line {
+    flex: none;
+    border-radius: 0;
+  }
+
+  .name {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .now {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .now span {
+    color: var(--lng-muted);
+    font-size: var(--fine);
+    font-weight: 400;
+  }
+
+  .next {
+    display: grid;
+    margin-right: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parts button {
+    transition: none;
+  }
+}

@@ -34,7 +34,13 @@ Después, abrir un chat dentro del proyecto para crear o editar la web. Las norm
 
 Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md). Si el cliente no carga los archivos automáticamente, pedirle que lea `AGENTS.md` y `README.md`. No asumir que Claude Desktop/Cowork y Claude Code procesan los archivos del mismo modo.
 
-## Estado actual · 24 de diciembre de 2026
+## Estado actual · 25 de diciembre de 2026
+
+- **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y cuenta el proyecto en seis partes, con animaciones, recorrido automático y música hecha con sus commits. Explica qué es la tienda, cómo se rehízo en 12 días y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
+- **Logo y resumen al día:** el mapa y la ficha usan el logo actual de la tienda, y el resumen habla de Next.js, WooCommerce y Stripe en lugar de Astro.
+- **Validación:** 101 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web` y 53 recursos verificados. Falta verla en un móvil real, en Safari y en Firefox. Pendiente de publicar.
+
+## Estado anterior · 24 de diciembre de 2026
 
 - **Tirón de Mi stack → Sobre mí:** el radar ya no dibuja mientras su capa es transparente y prepara sus shaders con Mi stack en reposo. En la prueba local, el mayor salto baja de unos 1.200 ms a unos 80 ms. Falta confirmarlo en el equipo de Rubén. Detalle en [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md#tirón-de-mi-stack--sobre-mí--24-de-diciembre-de-2026).
 
@@ -93,6 +99,8 @@ Fondo de la Hero: [PatternWaves.tsx](portfolio-web/src/components/ui/PatternWave
 
 Transición: [LandingStory.tsx](portfolio-web/src/components/layout/LandingStory.tsx), [terreno topográfico](portfolio-web/src/components/ui/topography-engine.js) y [coreografía del entorno](portfolio-web/src/components/animations/environment-transition.ts). Proyectos: [ProjectShowcase.tsx](portfolio-web/src/components/sections/ProjectShowcase.tsx), [ProjectPreview.tsx](portfolio-web/src/components/sections/ProjectPreview.tsx), [datos](portfolio-web/src/data/projects.ts) y [ProjectDetail.tsx](portfolio-web/src/components/sections/ProjectDetail.tsx).
 
+Presentación de Loops n’ Grooves: [LoopsCase.tsx](portfolio-web/src/components/case-studies/loops-grooves/LoopsCase.tsx) y [guía](portfolio-vault/presentacion-loops-grooves.md).
+
 Galería: [ProjectMediaGallery.tsx](portfolio-web/src/components/sections/ProjectMediaGallery.tsx), [catálogo automático](portfolio-web/scripts/project-media.mjs) y [guía de medios](portfolio-vault/base-tecnica-y-visual.md#fichas-de-proyecto-y-medios--4-de-noviembre-de-2026).
 
 Navegación global: [StaggeredMenu.tsx](portfolio-web/src/components/ui/StaggeredMenu.tsx), coordinada por LandingStory. Pruebas reproducibles: [`portfolio-web/tests/`](portfolio-web/tests/).
@@ -105,13 +113,15 @@ Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La 
 
 ## Siguiente paso
 
+Probar la presentación de Loops n’ Grooves en un móvil real, en Safari y en Firefox. Decidir si se añade un enlace que la abra directamente, útil para el CV.
+
 Confirmar en el equipo de Rubén que Mi stack → Sobre mí va fluido, en la primera visita y en las siguientes.
 
 Revisar en el móvil real la sensación del menú y de la ficha tras la migración a anime.js. La ficha conserva el ritmo que tenía en el navegador con GSAP (0,6 s). El retrato sigue en WebP sin pérdida; una versión con pérdida (~124 KB) bajaría el LCP móvil, pero cambia la imagen y queda descartada por ahora.
 
 Comprobar la nueva escala de lectura en el Oppo físico de Rubén y la sensación del gesto, incluido el revelado táctil del retrato. La emulación no reproduce sus ajustes personales de pantalla y tamaño de texto.
 
-Incorporar imágenes y vídeos reales directamente en `portfolio-web/public/media/projects/sophos/` y `portfolio-web/public/media/projects/loops-grooves/`. La galería y la captura de selección se actualizan automáticamente; no hay que editar listas ni `preview`. Sustituir el texto provisional de las fichas, confirmar las tecnologías de Sophos y añadir LinkedIn cuando Rubén facilite la URL. Publicar los nuevos medios requiere compilar y desplegar de nuevo.
+Incorporar imágenes y vídeos reales de Sophos directamente en `portfolio-web/public/media/projects/sophos/`. La galería y la captura de selección se actualizan automáticamente; no hay que editar listas ni `preview`. Sustituir el texto provisional de su ficha, confirmar sus tecnologías y añadir LinkedIn cuando Rubén facilite la URL. Publicar los nuevos medios requiere compilar y desplegar de nuevo.
 
 Probar un envío real desde Contacto y comprobar su recepción y el antispam de Formspree. No se ha enviado un correo de prueba. Configurar DNS y dominio personalizado de Pages para `ruben.sepharim.eu`, manteniendo el [criterio de visibilidad](portfolio-vault/sobre-mi.md#dominio-y-visibilidad).
 

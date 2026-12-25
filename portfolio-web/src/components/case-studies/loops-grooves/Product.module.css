@@ -1,0 +1,300 @@
+.product {
+  display: grid;
+  gap: 24px;
+  padding: 64px 0 72px;
+  background: var(--lng-soft);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 24px;
+}
+
+.title {
+  padding: 0 var(--case-inset);
+  color: var(--lng);
+  font-size: min(clamp(3.75rem, 19vw, 7rem), var(--title-cap));
+}
+
+/* One scrolling strip on small screens, two columns beside the screens. */
+.tabs {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 0 var(--case-inset);
+  scrollbar-width: none;
+}
+
+.group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.groupName {
+  margin: 0 8px 0 0;
+  color: var(--lng-muted);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.tab {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--lng-text);
+  font: inherit;
+  font-size: 1.0625rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab::before {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lng);
+  content: "";
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--lng);
+  font-weight: 700;
+}
+
+.tab[aria-selected="true"]::before {
+  opacity: 0.3;
+}
+
+.tab[aria-selected="true"]:not(:has(.timer))::before {
+  opacity: 1;
+}
+
+.timer {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lng);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: fill 5600ms linear forwards paused;
+}
+
+.timer[data-running="true"] {
+  animation-play-state: running;
+}
+
+.tab:focus-visible,
+.pause:focus-visible {
+  outline: 2px solid var(--lng);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 0 var(--case-inset);
+}
+
+.stage {
+  position: relative;
+}
+
+.screen {
+  display: none;
+}
+
+.phone {
+  width: min(64vw, 300px);
+  margin: 0 auto;
+}
+
+.caption {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 24px;
+}
+
+/* Every text shares the same room, so nothing below moves when it changes. */
+.texts {
+  display: grid;
+  max-width: 56ch;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.texts p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.texts p:not([data-current]) {
+  visibility: hidden;
+}
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lng);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  color: var(--lng-muted);
+  font-size: var(--label);
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--lng);
+  }
+
+  .pause:hover {
+    color: var(--lng-night);
+  }
+}
+
+@media (min-width: 700px) {
+  .screen {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--lng-line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 40px 80px -40px rgb(6 34 74 / 42%);
+  }
+
+  .stage {
+    padding: 0 6.5% 5% 0;
+  }
+
+  .phone {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 21%;
+  }
+}
+
+@media (min-width: 1000px) {
+  .product {
+    grid-template-columns: minmax(290px, 0.42fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 4cqw, 80px);
+    min-height: var(--case-stage);
+    padding: clamp(32px, 6cqh, 72px) var(--case-inset);
+  }
+
+  .side {
+    gap: clamp(20px, 4cqh, 44px);
+  }
+
+  .title {
+    padding: 0;
+    font-size: min(6.7cqw, 15cqh);
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .group {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0;
+  }
+
+  .groupName {
+    margin: 0 0 6px;
+  }
+
+  .tab {
+    min-height: 40px;
+    padding: 0;
+    font-size: clamp(1.0625rem, 0.8rem + 0.4cqw, 1.25rem);
+  }
+
+  .tab::before,
+  .timer {
+    right: 0;
+    bottom: 4px;
+    left: 0;
+  }
+
+  /* The capture and its caption always share the free height. */
+  .panel {
+    justify-self: end;
+    width: min(100%, (var(--case-stage) - 164px) * 1.57);
+    padding: 0;
+  }
+
+  .caption {
+    grid-template: auto auto / minmax(0, 1fr) auto;
+    gap: 0 40px;
+    margin-top: clamp(12px, 2cqh, 20px);
+  }
+
+  .texts {
+    grid-row: 1 / span 2;
+    font-size: clamp(1.0625rem, 0.85rem + 0.3cqw, 1.25rem);
+  }
+
+  .pause,
+  .note {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .pause {
+    min-height: 32px;
+  }
+}
+
+/* A finger needs a larger target than a mouse. */
+@media (min-width: 1000px) and (pointer: coarse) {
+  .tab,
+  .pause {
+    min-height: 44px;
+  }
+}
+
+@keyframes fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab::before {
+    transition: none;
+  }
+}

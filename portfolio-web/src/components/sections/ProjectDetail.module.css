@@ -92,6 +92,11 @@
   opacity: 0;
 }
 
+/* Only presentations group the back button and the title in one row. */
+.bar {
+  display: contents;
+}
+
 .navigation {
   flex-shrink: 0;
   margin-bottom: clamp(16px, 2.8svh, 28px);
@@ -294,6 +299,94 @@
 
   .description {
     font-size: 1.125rem;
+  }
+}
+
+/*
+ * A project with its own presentation fills the sheet: one slim bar on top and
+ * a full-width scroller, which is also the size reference for its sections.
+ */
+.panel[data-presentation] .wash {
+  mask-image: none;
+}
+
+.panel[data-presentation] .content {
+  padding: 0;
+}
+
+.panel[data-presentation] .bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+  height: 68px;
+  /* The menu button floats over the right end. */
+  padding: 0 136px 0 clamp(16px, 2.6vw, 44px);
+  border-bottom: 1px solid #c4d7ee;
+  background: #fff;
+}
+
+.panel[data-presentation] .navigation,
+.panel[data-presentation] .header {
+  margin: 0;
+}
+
+.panel[data-presentation] .header {
+  gap: 12px;
+}
+
+.panel[data-presentation] .logoSlot {
+  width: 44px;
+  height: 44px;
+}
+
+.panel[data-presentation] .header h2 {
+  color: #014ba0;
+  font-size: 2.125rem;
+  white-space: nowrap;
+}
+
+/* The scrollbar is there from the start: the parts of a presentation arrive
+   later, and they must not push what is already on show. */
+.panel[data-presentation] .body {
+  container-type: size;
+  overflow-y: scroll;
+  padding: 0;
+  scrollbar-color: #014ba0 #e9f1fa;
+}
+
+@media (max-width: 699px) {
+  .panel[data-presentation] .bar {
+    gap: 4px;
+    height: 60px;
+    padding: 0 120px 0 6px;
+  }
+
+  .panel[data-presentation] .back {
+    justify-content: center;
+    width: 44px;
+  }
+
+  .panel[data-presentation] .back span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .panel[data-presentation] .header {
+    gap: 8px;
+  }
+
+  .panel[data-presentation] .logoSlot {
+    width: 36px;
+    height: 36px;
+  }
+
+  .panel[data-presentation] .header h2 {
+    font-size: clamp(1.125rem, 6.4vw, 1.875rem);
   }
 }
 

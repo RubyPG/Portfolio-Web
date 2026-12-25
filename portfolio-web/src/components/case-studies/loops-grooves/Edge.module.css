@@ -1,0 +1,26 @@
+/* Bars in the colour of the section below, over the colour of the one above. */
+.edge {
+  display: flex;
+  overflow: clip;
+  align-items: flex-end;
+  gap: 0.35%;
+  height: clamp(72px, min(13cqw, 15cqh), 170px);
+  margin-bottom: -1px;
+  background: var(--from);
+}
+
+.edge span {
+  flex: 1;
+  border-radius: 999px 999px 0 0;
+  background: var(--to);
+}
+
+@media (max-width: 699px) {
+  .edge {
+    gap: 0.8%;
+  }
+
+  .edge span:nth-child(n + 23) {
+    display: none;
+  }
+}

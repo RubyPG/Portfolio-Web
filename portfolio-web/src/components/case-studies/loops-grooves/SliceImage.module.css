@@ -1,0 +1,51 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  background: var(--lng-soft);
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Until the first picture has risen, only the frame is visible. */
+.picture[data-waiting] {
+  opacity: 0;
+}
+
+.slices {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.slices[data-playing] {
+  visibility: visible;
+}
+
+.bar {
+  position: absolute;
+  top: -8%;
+  height: 108%;
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+}
+
+.part {
+  position: absolute;
+  top: 7.4074%;
+  height: 92.5926%;
+  background-position: top;
+  background-size: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture[data-waiting] {
+    opacity: 1;
+  }
+}

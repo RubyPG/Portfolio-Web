@@ -27,9 +27,9 @@ const projectBackgrounds: Record<string, ProjectCardBackground> = {
     stops: [
       { at: 0, color: "#ffffff" },
       { at: 0.38, color: "#ffffff" },
-      { at: 0.55, color: "#e8f2fc" },
-      { at: 0.76, color: "#83b3e2" },
-      { at: 1, color: "#0057b7" },
+      { at: 0.55, color: "#e6eef7" },
+      { at: 0.76, color: "#80a5d0" },
+      { at: 1, color: "#014ba0" },
     ],
   },
 };

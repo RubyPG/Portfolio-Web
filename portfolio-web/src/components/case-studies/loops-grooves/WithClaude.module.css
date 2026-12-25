@@ -1,0 +1,101 @@
+.section {
+  color: #fff;
+}
+
+/* It only takes the focus from the opening's link. */
+.section:focus {
+  outline: none;
+}
+
+.edge {
+  --from: var(--lng-soft);
+  --to: var(--lng-night);
+}
+
+.night {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 104px;
+  padding: 40px var(--case-inset) 104px;
+  background: var(--lng-night);
+}
+
+/* Room the presentation leaves around the parts that fill the sheet. */
+.night > * {
+  scroll-margin-block: 28px;
+}
+
+.lead {
+  display: grid;
+  gap: 24px;
+}
+
+.title {
+  margin: 0;
+  font-family: "League Gothic", Impact, sans-serif;
+  font-size: min(clamp(4.5rem, 23.5vw, 9rem), var(--title-cap));
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+
+.spoken {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.plays,
+.produces {
+  display: block;
+  white-space: nowrap;
+}
+
+.plays {
+  color: var(--lng-sky);
+}
+
+.plays span {
+  display: inline-block;
+  transform-origin: 50% 86%;
+}
+
+.produces {
+  overflow: clip;
+  color: #e4eae8;
+}
+
+.produces span {
+  display: block;
+}
+
+.text {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (min-width: 900px) {
+  .night {
+    gap: clamp(120px, 22cqh, 220px);
+    padding-block: clamp(20px, 3.6cqh, 48px) clamp(120px, 20cqh, 200px);
+  }
+
+  .lead {
+    gap: clamp(16px, 3.2cqh, 40px);
+  }
+
+  .title {
+    font-size: min(20.4cqw, 30cqh);
+  }
+
+  .text {
+    font-size: clamp(1.1875rem, 0.8rem + 0.7cqw, 1.625rem);
+    line-height: 1.45;
+  }
+}

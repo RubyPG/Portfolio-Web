@@ -1,4 +1,10 @@
 {
-  "loops-grooves": [],
+  "loops-grooves": [
+    {
+      "type": "image",
+      "src": "/media/projects/loops-grooves/01-portada.webp",
+      "name": "01-portada.webp"
+    }
+  ],
   "sophos": []
 }

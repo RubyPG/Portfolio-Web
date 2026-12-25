@@ -11,8 +11,11 @@ export interface Project {
   preview: { src: string; alt: string; width: number; height: number };
   problem: string;
   contribution: string;
-  /** Provisional copy for the shared detail template, visibly marked in the UI. */
-  detailNote: string;
+  /**
+   * Provisional copy for the shared detail template, visibly marked in the UI.
+   * Projects with their own presentation do not need it.
+   */
+  detailNote?: string;
   technologies: string[];
 }
 
@@ -41,9 +44,10 @@ const projectDefinitions: Project[] = [
     title: "Loops n’ Grooves",
     category: "E-commerce musical",
     description:
-      "Una tienda de productos musicales con catálogo, filtros y carrito. El frontend en Astro se conecta con WordPress y WooCommerce.",
+      "Una tienda de música para descargar, con pagos, panel de gestión y cuatro idiomas. La web es Next.js; WordPress y WooCommerce llevan los pedidos.",
     image: assetPath("/images/projects/loops-grooves.svg"),
-    imageAlt: "Logotipo azul de Loops n’ Grooves en forma de onda sonora",
+    imageAlt:
+      "Logotipo de Loops n’ Grooves: las letras LnG en azul entre dos barras de sonido",
     preview: {
       src: assetPath("/images/projects/capturas/sin-captura.svg"),
       alt: "Captura de Loops n’ Grooves pendiente",
@@ -51,10 +55,9 @@ const projectDefinitions: Project[] = [
       height: 1000,
     },
     problem:
-      "Encontrar y comprar productos musicales con catálogo, filtros y carrito.",
-    contribution: "Diseño y desarrollo completos.",
-    detailNote: "Del catálogo al carrito, con la música en primer plano.",
-    technologies: ["Astro", "TypeScript", "WordPress", "WooCommerce"],
+      "Escuchar, comprar y descargar música. Y detrás, un panel para llevar la tienda sin tocar código.",
+    contribution: "Diseño y desarrollo completos, con Claude Code.",
+    technologies: ["Next.js", "TypeScript", "WooCommerce", "Stripe"],
   },
 ];
 

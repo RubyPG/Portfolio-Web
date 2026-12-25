@@ -1,0 +1,41 @@
+/* The shop's own blue leads; Rubén's Sangria takes over where Rubén speaks. */
+.case {
+  --lng: #014ba0;
+  --lng-night: #06224a;
+  --lng-soft: #e9f1fa;
+  --lng-line: #c4d7ee;
+  --lng-sky: #9cc8ff;
+  --lng-text: #0a1f3d;
+  --lng-muted: #44566f;
+  /* Labels follow the portfolio: larger on small screens. */
+  --label: 1.0625rem;
+  --fine: 1rem;
+  --title-cap: 100rem;
+  --case-inset: var(--detail-inset);
+  --player-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  --case-stage: calc(100cqh - var(--player-height));
+  /* Entrances from the side must not widen the sheet. */
+  overflow-x: clip;
+  background: #fff;
+  color: var(--lng-text);
+}
+
+/* With the keyboard, nothing takes the focus under the player. */
+.case :where(a, button, [role="slider"]) {
+  scroll-margin-block: 12px calc(var(--player-height) + 12px);
+}
+
+@media (min-width: 900px) {
+  .case {
+    --label: 0.9375rem;
+    --fine: 0.875rem;
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 520px) and (max-width: 899px) {
+  .case {
+    --player-height: calc(52px + env(safe-area-inset-bottom, 0px));
+    --title-cap: 4.25rem;
+  }
+}

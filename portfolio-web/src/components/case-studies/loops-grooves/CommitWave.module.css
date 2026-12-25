@@ -1,0 +1,52 @@
+.wave {
+  position: relative;
+}
+
+.surface {
+  position: relative;
+  height: var(--wave-height, 180px);
+  cursor: crosshair;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.surface:focus-visible {
+  outline: 2px solid var(--lng);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.days {
+  position: relative;
+  height: 1.5rem;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--lng-muted);
+  font-size: var(--fine);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+}
+
+.days li {
+  position: absolute;
+  left: calc(var(--place) * 100%);
+  white-space: nowrap;
+}
+
+.days li[data-live] {
+  color: var(--lng);
+  font-weight: 700;
+}
+
+@media (max-width: 899px) {
+  .days span {
+    display: none;
+  }
+}

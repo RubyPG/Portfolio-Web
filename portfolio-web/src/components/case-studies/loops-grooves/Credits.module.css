@@ -1,0 +1,174 @@
+.edge {
+  --from: var(--pebble);
+  --to: var(--sangria);
+}
+
+.credits {
+  display: grid;
+  gap: 40px;
+  padding: 32px var(--case-inset) 72px;
+  background: var(--sangria);
+  color: #fff;
+}
+
+.record {
+  overflow: hidden;
+  width: min(100%, 420px);
+  margin-inline: auto;
+  border-radius: 50%;
+}
+
+.disc svg {
+  display: block;
+  width: 100%;
+}
+
+.disc {
+  animation: spin 24s linear infinite paused;
+}
+
+.disc[data-spinning="true"] {
+  animation-play-state: running;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.vinyl {
+  fill: #2b0911;
+}
+
+.disc line {
+  stroke: var(--pebble);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.label {
+  fill: #fff;
+}
+
+.copy {
+  display: grid;
+  gap: 24px;
+}
+
+.title {
+  color: var(--pebble);
+  font-size: min(clamp(4rem, 20vw, 8rem), var(--title-cap));
+}
+
+.call {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  background: var(--pebble);
+  color: var(--sangria);
+  font: inherit;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.call svg {
+  transition: transform 200ms ease-out;
+}
+
+.call:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+.list {
+  margin: 0;
+}
+
+.list > div {
+  display: grid;
+  gap: 4px 24px;
+  padding: 10px 0;
+  border-top: 1px solid #a04a5d;
+}
+
+.list dt {
+  color: #f0cfd6;
+}
+
+.list dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+.list dd > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.state {
+  max-width: 56ch;
+  margin: 0;
+  color: #f0cfd6;
+  font-size: var(--label);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) {
+  .call:hover svg {
+    transform: translateX(5px);
+  }
+}
+
+@media (min-width: 900px) {
+  .credits {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 5cqw, 96px);
+    padding-block: clamp(20px, 3cqh, 40px) clamp(32px, 6cqh, 80px);
+  }
+
+  .record {
+    width: min(100%, 72cqh);
+  }
+
+  .copy {
+    gap: clamp(14px, 2.4cqh, 28px);
+  }
+
+  .title {
+    font-size: min(8.4cqw, 15.5cqh);
+  }
+
+  .list > div {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    padding: clamp(5px, 1cqh, 11px) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    animation: none;
+  }
+
+  .call svg {
+    transition: none;
+  }
+}

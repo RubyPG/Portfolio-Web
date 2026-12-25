@@ -1,0 +1,107 @@
+.year {
+  display: grid;
+  gap: 32px;
+}
+
+.copy {
+  display: grid;
+  gap: 16px;
+}
+
+.copy p {
+  max-width: 48ch;
+  margin: 0;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.title {
+  color: var(--sangria);
+  font-size: min(clamp(2.75rem, 13vw, 5rem), var(--title-cap));
+}
+
+.lists {
+  display: grid;
+  gap: 40px;
+}
+
+.lists h5 {
+  margin: 0;
+  color: var(--sangria);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.lists p {
+  margin: 4px 0 18px;
+}
+
+.lists ul {
+  margin: 0;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 1rem;
+  line-height: 1.4;
+  list-style: none;
+}
+
+/* The tape that names each channel of a mixing desk. */
+.tapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+
+.tapes li {
+  padding: 9px 16px;
+  background: #fbfaf3;
+  color: #33222a;
+  box-shadow: 0 1px 3px rgb(60 20 30 / 22%);
+  rotate: var(--tilt);
+}
+
+.labels {
+  display: grid;
+  gap: 8px;
+}
+
+.labels li {
+  padding: 11px 16px;
+  border-radius: 6px;
+  background: var(--sangria);
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .year {
+    gap: clamp(28px, 5cqh, 56px);
+  }
+
+  .copy {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 16px clamp(32px, 5cqw, 88px);
+  }
+
+  .title {
+    font-size: min(7.4cqw, 14cqh);
+  }
+
+  .lists {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: clamp(32px, 5cqw, 88px);
+  }
+
+  .tapes {
+    gap: 14px 18px;
+  }
+
+  .tapes li,
+  .labels li {
+    font-size: 1.0625rem;
+  }
+
+  .labels {
+    gap: 10px;
+  }
+}

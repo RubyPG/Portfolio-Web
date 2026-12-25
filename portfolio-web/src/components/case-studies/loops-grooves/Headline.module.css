@@ -1,0 +1,44 @@
+.headline {
+  margin: 0;
+  font-family: "League Gothic", Impact, sans-serif;
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+
+/* A grid, so the negative margins of the masks add up. */
+.group {
+  display: grid;
+}
+
+.line,
+.inner {
+  display: block;
+}
+
+.group[data-variant="wide"] {
+  display: none;
+}
+
+/* The mask keeps room for accents above and for commas below. */
+.line {
+  overflow: clip;
+  padding: 0.14em 0 0.1em;
+  margin: -0.14em 0 -0.1em;
+}
+
+.raised {
+  position: relative;
+  top: -0.17em;
+}
+
+@media (min-width: 900px) {
+  .group[data-variant="wide"] {
+    display: grid;
+  }
+
+  .group[data-variant="narrow"] {
+    display: none;
+  }
+}

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CaseStudy } from "@/components/case-studies/CaseStudy";
+import { hasCaseStudy } from "@/components/case-studies";
 import type { Project } from "@/data/projects";
 import { assetPath } from "@/lib/asset-path";
 import { isViewportZoomed } from "@/lib/scene-input";
@@ -36,6 +38,8 @@ interface ProjectDetailProps {
   onClose: () => void;
   onEntered?: () => void;
   onExited: () => void;
+  /** Leaves the project for the contact section. */
+  onContact?: () => void;
 }
 
 export function ProjectDetail({
@@ -45,6 +49,7 @@ export function ProjectDetail({
   onClose,
   onEntered,
   onExited,
+  onContact,
 }: ProjectDetailProps) {
   const root = useRef<HTMLElement>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -58,7 +63,12 @@ export function ProjectDetail({
   const styleWriter = useRef<ReturnType<typeof createStyleWriter> | null>(null);
   const progress = useRef(0);
   const exited = useRef(false);
+  const announced = useRef(false);
   const callbacks = useRef({ open, onClose, onEntered, onExited });
+  // A project presentation mounts once the sheet is in place, so its own work
+  // never competes with the opening animation.
+  const presentation = hasCaseStudy(project.slug);
+  const [entered, setEntered] = useState(false);
   const sourceWidth = Math.max(1, sourceRect.width);
   const sourceHeight = Math.max(1, sourceRect.height);
   const composition = getProjectPreviewComposition(
@@ -97,6 +107,14 @@ export function ProjectDetail({
       copy.inert = !readable;
       copy.setAttribute("aria-hidden", String(!readable));
       host.dataset.entered = String(readable);
+    };
+    const arrive = () => {
+      setReadable(true);
+      setEntered(true);
+      // Resizing arrives again, but the focus is already where it belongs.
+      if (announced.current) return;
+      announced.current = true;
+      callbacks.current.onEntered?.();
     };
     const exit = () => {
       if (callbacks.current.open || exited.current) return;
@@ -155,10 +173,7 @@ export function ProjectDetail({
         // Keep the clock in step so a later refresh cannot rewind the pose.
         clock?.progress(target, true);
         render(target);
-        if (open && callbacks.current.open) {
-          setReadable(true);
-          callbacks.current.onEntered?.();
-        }
+        if (open && callbacks.current.open) arrive();
         return;
       }
       if (open) clock.play();
@@ -176,9 +191,7 @@ export function ProjectDetail({
             duration: DETAIL_PLAYBACK,
             onUpdate: render,
             onComplete: () => {
-              if (!callbacks.current.open) return;
-              setReadable(true);
-              callbacks.current.onEntered?.();
+              if (callbacks.current.open) arrive();
             },
             onReverseComplete: () => {
               setReadable(false);
@@ -246,6 +259,7 @@ export function ProjectDetail({
     const copy = content.current;
     if (!copy) return;
     if (!open) {
+      announced.current = false;
       copy.inert = true;
       copy.setAttribute("aria-hidden", "true");
       if (progress.current === 0) {
@@ -388,6 +402,7 @@ export function ProjectDetail({
       className={styles.panel}
       aria-labelledby={titleId}
       data-project-detail={project.slug}
+      data-presentation={presentation || undefined}
     >
       <div
         ref={surface}
@@ -458,55 +473,76 @@ export function ProjectDetail({
         />
       </div>
       <div ref={content} className={styles.content} inert aria-hidden="true">
-        <nav className={styles.navigation} aria-label="Navegación del proyecto">
-          <button className={styles.back} type="button" onClick={onClose}>
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        <div className={styles.bar}>
+          <nav
+            className={styles.navigation}
+            aria-label="Navegación del proyecto"
+          >
+            <button className={styles.back} type="button" onClick={onClose}>
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 12H5m7 7-7-7 7-7" />
+              </svg>
+              <span>Volver a proyectos</span>
+            </button>
+          </nav>
+          <header className={styles.header}>
+            <div
+              ref={logoSlot}
+              className={styles.logoSlot}
               aria-hidden="true"
-            >
-              <path d="M19 12H5m7 7-7-7 7-7" />
-            </svg>
-            Volver a proyectos
-          </button>
-        </nav>
-        <header className={styles.header}>
-          <div ref={logoSlot} className={styles.logoSlot} aria-hidden="true" />
-          <h2 id={titleId} tabIndex={-1} data-detail-heading>
-            {project.title}
-          </h2>
-        </header>
-        <div ref={body} className={styles.body} data-detail-scroll tabIndex={0}>
-          <div className={styles.layout}>
-            <ProjectMediaGallery
-              key={project.slug}
-              title={project.title}
-              logo={project.image}
-              items={getProjectMedia(project.slug)}
-              active={open}
             />
-            <div className={styles.overview}>
-              <p className={styles.description}>{project.description}</p>
-              <p className={styles.contribution}>{project.contribution}</p>
-              {project.technologies.length > 0 && (
-                <ul className={styles.technologies} aria-label="Tecnologías">
-                  {project.technologies.map((technology) => (
-                    <li key={technology}>{technology}</li>
-                  ))}
-                </ul>
-              )}
-              <div className={styles.draft}>
-                <p className={styles.draftLabel}>Texto de prueba</p>
-                <p>{project.detailNote}</p>
+            <h2 id={titleId} tabIndex={-1} data-detail-heading>
+              {project.title}
+            </h2>
+          </header>
+        </div>
+        <div ref={body} className={styles.body} data-detail-scroll tabIndex={0}>
+          {presentation ? (
+            entered && (
+              <CaseStudy
+                project={project}
+                active={open}
+                onContact={onContact}
+              />
+            )
+          ) : (
+            <div className={styles.layout}>
+              <ProjectMediaGallery
+                key={project.slug}
+                title={project.title}
+                logo={project.image}
+                items={getProjectMedia(project.slug)}
+                active={open}
+              />
+              <div className={styles.overview}>
+                <p className={styles.description}>{project.description}</p>
+                <p className={styles.contribution}>{project.contribution}</p>
+                {project.technologies.length > 0 && (
+                  <ul className={styles.technologies} aria-label="Tecnologías">
+                    {project.technologies.map((technology) => (
+                      <li key={technology}>{technology}</li>
+                    ))}
+                  </ul>
+                )}
+                {project.detailNote && (
+                  <div className={styles.draft}>
+                    <p className={styles.draftLabel}>Texto de prueba</p>
+                    <p>{project.detailNote}</p>
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

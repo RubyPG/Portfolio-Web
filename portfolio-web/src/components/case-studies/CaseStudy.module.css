@@ -1,0 +1,30 @@
+/* Only a slow connection gets to read this line. */
+.loading {
+  margin: 0;
+  padding: 64px var(--detail-inset);
+  color: #44566f;
+  animation: appear 200ms 400ms both;
+}
+
+.summary {
+  display: grid;
+  gap: 16px;
+  max-width: 60ch;
+  padding: 48px var(--detail-inset);
+  color: #0a1f3d;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summary .description {
+  font-size: clamp(1.25rem, 1rem + 0.6vw, 1.625rem);
+  line-height: 1.45;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

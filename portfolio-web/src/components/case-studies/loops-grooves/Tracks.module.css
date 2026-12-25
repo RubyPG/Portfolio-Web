@@ -1,0 +1,266 @@
+.tracks {
+  display: grid;
+  gap: 28px;
+  padding: 72px var(--case-inset) 80px;
+  background: #fff;
+}
+
+.intro {
+  display: grid;
+  gap: 20px;
+}
+
+.title {
+  color: var(--lng);
+  font-size: min(clamp(4.25rem, 22vw, 8rem), var(--title-cap));
+}
+
+.lead {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lng);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--lng);
+  outline-offset: 4px;
+}
+
+/* The invitation keeps its room while it plays: the tracks never jump. */
+.status {
+  display: grid;
+  align-items: center;
+  min-height: 4.7em;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.status > span {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 2px;
+}
+
+.status > span:not(:last-child) {
+  visibility: hidden;
+}
+
+.status strong {
+  color: var(--lng);
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.arrangement {
+  --compact: 1;
+  position: relative;
+  padding-top: 30px;
+}
+
+.days,
+.names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 30px;
+  color: var(--lng-muted);
+  font-size: var(--fine);
+  font-variant-numeric: tabular-nums;
+}
+
+.days li {
+  position: absolute;
+  left: calc(var(--from) * 100%);
+  overflow: hidden;
+  width: calc(var(--size) * 100%);
+  white-space: nowrap;
+}
+
+.days li[data-quiet],
+.days li span {
+  display: none;
+}
+
+.names {
+  position: absolute;
+  z-index: 1;
+  top: 30px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  color: var(--lng-muted);
+  font-size: var(--fine);
+  line-height: 20px;
+  pointer-events: none;
+}
+
+.names li {
+  padding-left: 6px;
+  border-top: 1px solid var(--lng-line);
+}
+
+.lanes {
+  position: relative;
+  height: 420px;
+  border-bottom: 1px solid var(--lng-line);
+  touch-action: pan-y;
+}
+
+.lanes canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The same data as a table, for those who do not see the chart. */
+.table {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.notes {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+
+.notes dt {
+  color: var(--lng);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.notes dd {
+  max-width: 40ch;
+  margin: 2px 0 0;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) {
+  .play:hover {
+    background: var(--lng-night);
+  }
+}
+
+@media (min-width: 900px) {
+  .tracks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    gap: clamp(16px, 2.8cqh, 36px) clamp(32px, 5cqw, 96px);
+    min-height: var(--case-stage);
+    padding-block: clamp(28px, 4.4cqh, 72px);
+  }
+
+  /* The title takes the first row; the text and the player share the next. */
+  .intro {
+    display: contents;
+  }
+
+  .title {
+    grid-column: 1 / -1;
+    font-size: min(10.4cqw, 18cqh);
+  }
+
+  .lead {
+    grid-column: 2;
+    align-self: center;
+    max-width: 58ch;
+    font-size: var(--text-body);
+  }
+
+  .transport {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .status strong {
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+
+  .arrangement,
+  .notes {
+    grid-column: 1 / -1;
+  }
+
+  .arrangement {
+    --compact: 0;
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    padding-top: 28px;
+  }
+
+  .days {
+    left: 148px;
+    height: 28px;
+  }
+
+  .days li[data-quiet] {
+    display: list-item;
+  }
+
+  .days li span {
+    display: inline;
+  }
+
+  .names {
+    position: static;
+    font-size: 1rem;
+  }
+
+  .names li {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    color: var(--lng-text);
+  }
+
+  .lanes {
+    height: clamp(224px, 37cqh, 420px);
+  }
+
+  .notes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 4cqw, 64px);
+  }
+}

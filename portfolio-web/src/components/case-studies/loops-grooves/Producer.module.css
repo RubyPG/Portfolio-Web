@@ -1,0 +1,30 @@
+.producer {
+  --sangria: #7a1229;
+  --pebble: #e4eae8;
+  color: #33222a;
+}
+
+.edge {
+  --from: var(--lng-night);
+  --to: var(--pebble);
+}
+
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 96px;
+  padding: 40px var(--case-inset) 88px;
+  background: var(--pebble);
+}
+
+/* Room the presentation leaves around the parts that fill the sheet. */
+.paper > * {
+  scroll-margin-block: 28px;
+}
+
+@media (min-width: 900px) {
+  .paper {
+    gap: clamp(120px, 20cqh, 200px);
+    padding-block: clamp(20px, 3.6cqh, 48px) clamp(100px, 16cqh, 160px);
+  }
+}

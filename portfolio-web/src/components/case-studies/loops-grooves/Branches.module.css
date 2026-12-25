@@ -1,0 +1,169 @@
+.branches {
+  display: grid;
+  gap: 32px;
+}
+
+.copy {
+  display: grid;
+  gap: 16px;
+}
+
+.copy p {
+  max-width: 46ch;
+  margin: 0;
+  color: #c9dcf5;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.title {
+  color: #fff;
+  font-size: min(clamp(2.75rem, 13vw, 5rem), var(--title-cap));
+}
+
+/* Time runs to the right; every branch hangs from main and returns to it. */
+.graph {
+  --row: 54px;
+  --top: 44px;
+  --line: #4f7ab4;
+  position: relative;
+  height: calc(var(--top) + var(--row) * 5 + 26px);
+}
+
+.sweep {
+  position: absolute;
+  inset: 0;
+}
+
+.trunk {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--top);
+  border-bottom: 3px solid #fff;
+  color: #fff;
+  font-weight: 700;
+  text-align: right;
+}
+
+.hour {
+  position: absolute;
+  top: 0;
+  color: #a9c4e8;
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.intake {
+  position: absolute;
+  top: var(--top);
+  height: calc(var(--row) * 5);
+  border-left: 2px solid var(--lng-sky);
+}
+
+.branch {
+  position: absolute;
+  top: calc(var(--top) + var(--row) * var(--root));
+  height: calc(var(--row) * (var(--lane) + 1 - var(--root)));
+  border: 2px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+}
+
+.branch[data-older] {
+  border-left: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* It leaves from the panel, but goes back to main like the others. */
+.branch[data-main] {
+  border-color: var(--lng-sky);
+  border-right: 0;
+  border-bottom-width: 3px;
+  border-bottom-right-radius: 0;
+}
+
+.branch[data-main]::after {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  height: calc(var(--row) * 5);
+  width: 16px;
+  border: 2px solid var(--lng-sky);
+  border-width: 0 2px 3px 0;
+  border-bottom-right-radius: 14px;
+  content: "";
+}
+
+.name {
+  position: absolute;
+  bottom: 7px;
+  left: 14px;
+  color: #dbe9fb;
+  font-size: clamp(0.875rem, 4.35cqw, var(--label));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.branch[data-before] .name {
+  right: calc(100% + 10px);
+  left: auto;
+}
+
+/* Its first commit sits at the start of the line. */
+.branch[data-older] .name {
+  left: clamp(38px, 8cqw, 84px);
+}
+
+.branch[data-main] .name {
+  bottom: -0.6em;
+  color: #fff;
+  font-weight: 700;
+}
+
+.commit {
+  --size: calc(8px + 26px * var(--level));
+  position: absolute;
+  top: calc(
+    var(--top) + var(--row) * (var(--lane) + 1) - var(--size) / 2 - 1px
+  );
+  width: 6px;
+  height: var(--size);
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #b9d3f2;
+  box-shadow: 0 0 0 2px var(--lng-night);
+}
+
+.commit[data-main] {
+  background: var(--lng-sky);
+}
+
+@media (min-width: 900px) {
+  .branches {
+    grid-template-columns: minmax(280px, 0.5fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 5cqw, 88px);
+  }
+
+  .title {
+    font-size: min(6.4cqw, 12cqh);
+  }
+
+  .graph {
+    --row: clamp(50px, 8cqh, 68px);
+  }
+
+  .commit {
+    --size: calc(10px + 34px * var(--level));
+    width: 8px;
+    margin-left: -4px;
+    border-radius: 4px;
+  }
+
+  .name {
+    font-size: 1rem;
+  }
+}
