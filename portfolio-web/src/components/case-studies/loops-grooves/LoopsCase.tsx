@@ -10,7 +10,6 @@ import { Opening } from "./Opening";
 import { OrderPath } from "./OrderPath";
 import { PlayerBar } from "./PlayerBar";
 import { Producer } from "./Producer";
-import { Product } from "./Product";
 import { SystemMap } from "./SystemMap";
 import { usePresentation } from "./use-presentation";
 import { WithClaude } from "./WithClaude";
@@ -18,14 +17,13 @@ import styles from "./LoopsCase.module.css";
 
 const parts = [
   { name: "Portada" },
-  { name: "Producto" },
   { name: "Cómo funciona" },
   { name: "Un pedido" },
   { name: "El panel" },
   { name: "Con Claude" },
   { name: "Mis decisiones" },
 ];
-const SYSTEM = 2;
+const SYSTEM = 1;
 /** Every part but the opening. */
 const REST = parts.length - 1;
 /** How long the opening takes to settle. */
@@ -89,12 +87,11 @@ export default function LoopsCase({ active, onContact }: CaseStudyProps) {
         onTour={canPlay ? startFromOpening : undefined}
         onSystem={showSystem}
       />
-      {added > 0 && <Product />}
-      {added > 1 && <SystemMap />}
-      {added > 2 && <OrderPath />}
-      {added > 3 && <MixingDesk />}
-      {added > 4 && <WithClaude />}
-      {added > 5 && <Producer onContact={onContact} />}
+      {added > 0 && <SystemMap />}
+      {added > 1 && <OrderPath />}
+      {added > 2 && <MixingDesk />}
+      {added > 3 && <WithClaude />}
+      {added > 4 && <Producer onContact={onContact} />}
       <PlayerBar
         parts={parts}
         current={current}

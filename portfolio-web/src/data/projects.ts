@@ -18,6 +18,8 @@ export interface Project {
    */
   detailNote?: string;
   technologies: string[];
+  /** Where it is published, for whoever wants to see the real thing. */
+  website?: string;
   /** How its page introduces itself when someone shares the link. */
   share?: {
     title: string;
@@ -65,15 +67,16 @@ const projectDefinitions: Project[] = [
       "Escuchar, comprar y descargar música. Y detrás, un panel para llevar la tienda sin tocar código.",
     contribution: "Diseño y desarrollo completos, con Claude Code.",
     technologies: ["Next.js", "TypeScript", "WooCommerce", "Stripe"],
+    website: "https://loopsngrooves.com",
     share: {
-      title: "Loops n’ Grooves: una tienda rehecha en 12 días",
+      title: "Loops n’ Grooves: se escucha, se compra y se descarga",
       description:
         "Cómo funciona por dentro una tienda de música, explicado con grafos animados: una compra, el panel y cómo trabajo con Claude.",
       image: {
         url: "/media/projects/loops-grooves/caso/compartir.jpg",
         width: 1200,
         height: 630,
-        alt: "Loops n’ Grooves, una tienda rehecha en 12 días, en el ordenador y en el móvil",
+        alt: "Loops n’ Grooves, una tienda de música que se escucha, se compra y se descarga, en el ordenador y en el móvil",
       },
     },
   },

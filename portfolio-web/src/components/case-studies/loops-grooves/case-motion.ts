@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,20 +13,25 @@ import { loadedMotion, type MotionKit } from "@/lib/motion";
 
 export type CaseTimeline = ReturnType<MotionKit["createTimeline"]>;
 
-const reducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)");
-
-export const prefersReducedMotion = () => reducedMotion().matches;
-
-function watchReducedMotion(onChange: () => void) {
-  const query = reducedMotion();
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+/** Whether a media query matches, followed while the presentation is open. */
+export function useMedia(query: string) {
+  const watch = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(watch, () => window.matchMedia(query).matches);
 }
 
-/** The same setting, followed while the presentation is open. */
-export const useReducedMotion = () =>
-  useSyncExternalStore(watchReducedMotion, prefersReducedMotion);
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+export const prefersReducedMotion = () =>
+  window.matchMedia(REDUCED_MOTION).matches;
+
+export const useReducedMotion = () => useMedia(REDUCED_MOTION);
 
 /** The sheet scrolls inside its own element, not the document. */
 export const findScroller = (element: Element | null) =>

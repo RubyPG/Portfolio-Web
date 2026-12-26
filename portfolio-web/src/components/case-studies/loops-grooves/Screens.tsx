@@ -4,14 +4,16 @@ import { useRef, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import {
   prefersReducedMotion,
+  useEntrance,
   useInView,
+  useMedia,
   useReducedMotion,
 } from "./case-motion";
-import { Headline } from "./Headline";
 import { Phone } from "./Phone";
+import { PlayButton } from "./PlayButton";
 import { SliceImage } from "./SliceImage";
 import { useTabs } from "./use-tabs";
-import styles from "./Product.module.css";
+import styles from "./Screens.module.css";
 
 interface Screen {
   id: string;
@@ -97,17 +99,33 @@ const wideImage = ({ id, image }: Screen) =>
 const phoneImage = ({ id }: Screen) =>
   assetPath(`${media}/caso/${id}-movil.webp`);
 
-export function Product() {
-  const section = useRef<HTMLElement>(null);
+/** The shop and its panel, screen by screen. */
+export function Screens() {
+  const host = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   // The screens go by on their own until the visitor decides otherwise.
   const [chosen, setChosen] = useState<boolean>();
   const still = useReducedMotion();
   const playing = chosen ?? !still;
-  const inView = useInView(section, "-25% 0px -25% 0px");
-  const [seen, setSeen] = useState(false);
-  if (inView && !seen) setSeen(true);
+  const inView = useInView(host, "-25% 0px -25% 0px");
+  // A phone only gets the pictures of a phone.
+  const wide = useMedia("(min-width: 700px)");
+  const stage = useEntrance<HTMLDivElement>(
+    (kit, host) =>
+      kit.createTimeline({ autoplay: false }).add(
+        host.lastElementChild!,
+        {
+          translateY: ["34%", "0%"],
+          opacity: { from: 0, to: 1, duration: 260, ease: "linear" },
+          duration: 1100,
+          ease: "outExpo",
+        },
+        420,
+      ),
+    // On a phone only its top is in sight at first: it invites to go on.
+    0,
+  );
   const current = screens[index];
 
   const show = (next: number) => {
@@ -131,106 +149,79 @@ export function Product() {
   const { list, tab, panel } = useTabs(index, screens.length, choose);
 
   return (
-    <section
-      ref={section}
-      className={styles.product}
-      aria-labelledby="lng-product"
-      data-case-section="producto"
-      data-tour="11500"
-    >
-      <div className={styles.side}>
-        <Headline
-          id="lng-product"
-          className={styles.title}
-          lines={["Se escucha,", "se compra", "y se descarga."]}
-          wideLines={["Se escucha,", "se compra y", "se descarga."]}
-        />
-        <div
-          {...list}
-          ref={strip}
-          className={styles.tabs}
-          aria-label="Pantallas del proyecto"
-          onFocus={() => setChosen(false)}
-        >
-          {groups.map((group) => (
-            <div key={group.name} className={styles.group} role="presentation">
-              <p className={styles.groupName}>{group.name}</p>
-              {group.screens.map((screen) => {
-                const position = screens.indexOf(screen);
-                return (
-                  <button
-                    key={screen.id}
-                    className={styles.tab}
-                    {...tab(position)}
-                  >
-                    {screen.name}
-                    {position === index && playing && (
-                      <span
-                        className={styles.timer}
-                        data-running={inView}
-                        onAnimationEnd={() =>
-                          show((index + 1) % screens.length)
-                        }
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+    <div ref={host} className={styles.screens}>
+      <div
+        {...list}
+        ref={strip}
+        className={styles.tabs}
+        aria-label="Pantallas del proyecto"
+        onFocus={() => setChosen(false)}
+      >
+        {groups.map((group) => (
+          <div key={group.name} className={styles.group} role="presentation">
+            <p className={styles.groupName}>{group.name}</p>
+            {group.screens.map((screen) => {
+              const position = screens.indexOf(screen);
+              return (
+                <button
+                  key={screen.id}
+                  className={styles.tab}
+                  {...tab(position)}
+                >
+                  {screen.name}
+                  {position === index && playing && (
+                    <span
+                      className={styles.timer}
+                      data-running={inView}
+                      onAnimationEnd={() => show((index + 1) % screens.length)}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
       <div {...panel} className={styles.panel}>
-        <div className={styles.stage}>
-          <div className={styles.screen}>
-            <SliceImage
-              src={wideImage(current)}
-              alt={current.alt}
-              width={1600}
-              height={1000}
-              active={seen}
-            />
-          </div>
+        <div ref={stage} className={styles.stage}>
+          {wide && (
+            <div className={styles.screen}>
+              <SliceImage
+                src={wideImage(current)}
+                alt={current.alt}
+                width={1600}
+                height={1000}
+                loading="eager"
+              />
+            </div>
+          )}
           <Phone className={styles.phone}>
             <SliceImage
               src={phoneImage(current)}
-              alt={`${current.name}, en el móvil`}
+              alt={wide ? `${current.name}, en el móvil` : current.alt}
               width={640}
               height={1385}
               slices={6}
-              active={seen}
               delay={140}
+              loading="eager"
             />
           </Phone>
         </div>
-        <div className={styles.caption}>
-          <div className={styles.texts}>
-            {screens.map(({ id, text }) => (
-              <p key={id} data-current={id === current.id || undefined}>
-                {text}
-              </p>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.pause}
-            onClick={() => setChosen(!playing)}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path
-                d={
-                  playing
-                    ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"
-                    : "M8 5v14l11-7z"
-                }
-                fill="currentColor"
-              />
-            </svg>
-            {playing ? "Pausar" : "Pasar las pantallas"}
-          </button>
-          <p className={styles.note}>Capturas reales con datos de ejemplo.</p>
+        <div className={styles.texts}>
+          {screens.map(({ id, text }) => (
+            <p key={id} data-current={id === current.id || undefined}>
+              {text}
+            </p>
+          ))}
         </div>
+        <div className={styles.play}>
+          <PlayButton
+            state={playing ? "playing" : "paused"}
+            onToggle={() => setChosen(!playing)}
+          />
+        </div>
+        <p className={styles.note}>Capturas reales con datos de ejemplo.</p>
       </div>
-    </section>
+    </div>
   );
 }

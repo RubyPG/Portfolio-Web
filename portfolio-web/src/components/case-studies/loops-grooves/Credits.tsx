@@ -37,7 +37,7 @@ const credits: { role: string; names: { name: string; icon?: string }[] }[] = [
   },
 ];
 
-/** The wave of the opening, closed into a record: one groove per commit. */
+/** The history of the project, pressed into a record: one groove per commit. */
 function CommitRecord() {
   const ref = useRef<HTMLDivElement>(null);
   const spinning = useInView(ref, "0px");

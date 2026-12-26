@@ -7,9 +7,9 @@ import {
   placeOn,
   trace,
   travel,
+  type Box,
   type Curve,
   type Line,
-  type Point,
   type Pose,
 } from "./signal";
 import styles from "./Strings.module.css";
@@ -17,8 +17,8 @@ import styles from "./Strings.module.css";
 export interface StringLink {
   from: string;
   to: string;
-  /** Its shape, from the centre of one node to the centre of the other. */
-  curve: (a: Point, b: Point, at: (node: string) => Point) => Curve;
+  /** Its shape, from one node to the other. */
+  curve: (a: Box, b: Box, at: (node: string) => Box) => Curve;
   /** It only shows while something crosses it. */
   hidden?: boolean;
 }
@@ -30,10 +30,11 @@ export interface StringsHandle {
   paint(poseOf: PoseOf): void;
 }
 
-/** Centre of a node inside its graph, whatever is moving it at the moment. */
-function centerOf(node: HTMLElement, host: HTMLElement): Point {
-  let x = node.offsetWidth / 2;
-  let y = node.offsetHeight / 2;
+/** Where a node is inside its graph, whatever is moving it at the moment. */
+function boxOf(node: HTMLElement, host: HTMLElement): Box {
+  const { offsetWidth: width, offsetHeight: height } = node;
+  let x = width / 2;
+  let y = height / 2;
   for (
     let box: HTMLElement | null = node;
     box && box !== host;
@@ -42,7 +43,7 @@ function centerOf(node: HTMLElement, host: HTMLElement): Point {
     x += box.offsetLeft;
     y += box.offsetTop;
   }
-  return { x, y };
+  return { x, y, width, height };
 }
 
 /**
@@ -121,7 +122,7 @@ export function Strings({
       const places = new Map(
         [...host.querySelectorAll<HTMLElement>("[data-node]")].map((node) => [
           node.dataset.node!,
-          centerOf(node, host),
+          boxOf(node, host),
         ]),
       );
       const at = (node: string) => places.get(node)!;

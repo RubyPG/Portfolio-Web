@@ -1,28 +1,39 @@
-.product {
+/*
+ * Picture, tabs and words, from top to bottom. The tabs come first in the
+ * page, for the keyboard, and take the row that the panel leaves free.
+ */
+.screens {
   display: grid;
-  gap: 24px;
-  padding: 64px 0 72px;
-  background: var(--lng-soft);
+  grid-template-rows: repeat(5, auto);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.side {
+.panel {
   display: grid;
-  align-content: start;
-  min-width: 0;
-  gap: 24px;
-}
-
-.title {
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-rows: subgrid;
+  justify-items: start;
   padding: 0 var(--case-inset);
-  color: var(--lng);
-  font-size: min(clamp(3.75rem, 19vw, 7rem), var(--title-cap));
 }
 
-/* One scrolling strip on small screens, two columns beside the screens. */
+.stage {
+  position: relative;
+  justify-self: stretch;
+}
+
+.phone {
+  width: min(64vw, 300px);
+  margin: 0 auto;
+}
+
+/* One scrolling strip on phones, two rows on the others. */
 .tabs {
+  z-index: 1;
   display: flex;
+  grid-area: 2 / 1;
   gap: 24px;
   overflow-x: auto;
+  margin-top: 20px;
   padding: 0 var(--case-inset);
   scrollbar-width: none;
 }
@@ -98,42 +109,18 @@
   animation-play-state: running;
 }
 
-.tab:focus-visible,
-.pause:focus-visible {
+.tab:focus-visible {
   outline: 2px solid var(--lng);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
-.panel {
-  min-width: 0;
-  padding: 0 var(--case-inset);
-}
-
-.stage {
-  position: relative;
-}
-
-.screen {
-  display: none;
-}
-
-.phone {
-  width: min(64vw, 300px);
-  margin: 0 auto;
-}
-
-.caption {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  margin-top: 24px;
-}
-
 /* Every text shares the same room, so nothing below moves when it changes. */
 .texts {
   display: grid;
+  grid-row: 3;
   max-width: 56ch;
+  margin-top: 10px;
   font-size: 1.1875rem;
   line-height: 1.5;
   text-wrap: pretty;
@@ -148,21 +135,13 @@
   visibility: hidden;
 }
 
-.pause {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
+.play {
+  grid-row: 4;
   color: var(--lng);
-  font: inherit;
-  font-size: 1rem;
-  cursor: pointer;
 }
 
 .note {
+  grid-row: 5;
   margin: 0;
   color: var(--lng-muted);
   font-size: var(--label);
@@ -172,15 +151,10 @@
   .tab:hover {
     color: var(--lng);
   }
-
-  .pause:hover {
-    color: var(--lng-night);
-  }
 }
 
 @media (min-width: 700px) {
   .screen {
-    display: block;
     overflow: hidden;
     border: 1px solid var(--lng-line);
     border-radius: 16px;
@@ -198,92 +172,92 @@
     bottom: 0;
     width: 21%;
   }
-}
-
-@media (min-width: 1000px) {
-  .product {
-    grid-template-columns: minmax(290px, 0.42fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(32px, 4cqw, 80px);
-    min-height: var(--case-stage);
-    padding: clamp(24px, 12cqh - 50px, 72px) var(--case-inset);
-  }
-
-  .side {
-    gap: clamp(20px, 4cqh, 44px);
-  }
-
-  .title {
-    padding: 0;
-    font-size: min(6.7cqw, 15cqh);
-  }
 
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 16px;
+    justify-self: start;
+    gap: 0;
     overflow: visible;
-    padding: 0;
+    margin-top: 14px;
   }
 
   .group {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: 0;
+    flex-wrap: wrap;
+    gap: 0 20px;
   }
 
   .groupName {
-    margin: 0 0 6px;
+    width: 4.5em;
+    margin: 0;
   }
 
   .tab {
-    min-height: 40px;
     padding: 0;
-    font-size: clamp(1.0625rem, 0.8rem + 0.4cqw, 1.25rem);
   }
 
   .tab::before,
   .timer {
     right: 0;
-    bottom: 4px;
     left: 0;
   }
 
-  /* The capture and its caption always share the free height. */
-  .panel {
+  /* At the end of the last line, without making it any taller. */
+  .play {
+    grid-area: 5 / 1;
     justify-self: end;
-    width: min(100%, (var(--case-stage) - 164px) * 1.57);
-    padding: 0;
+    margin-block: -11px;
   }
 
-  .caption {
-    grid-template: auto auto / minmax(0, 1fr) auto;
-    gap: 0 40px;
-    margin-top: clamp(12px, 2cqh, 20px);
-  }
-
-  .texts {
-    grid-row: 1 / span 2;
-    font-size: clamp(1.0625rem, 0.85rem + 0.3cqw, 1.25rem);
-  }
-
-  .pause,
   .note {
-    grid-column: 2;
-    justify-self: end;
-  }
-
-  .pause {
-    min-height: 32px;
+    align-self: center;
+    grid-area: 5 / 1;
+    margin-top: 4px;
   }
 }
 
-/* A finger needs a larger target than a mouse. */
-@media (min-width: 1000px) and (pointer: coarse) {
+@media (min-width: 1000px) {
+  .panel,
+  .tabs {
+    padding: 0;
+  }
+
+  .tabs {
+    margin-top: 10px;
+  }
+
+  /* Their tabs and words follow the room the screens have, not the window. */
+  .screens {
+    container-type: inline-size;
+  }
+
+  .stage {
+    max-width: max(300px, var(--picture));
+  }
+
+  .group {
+    gap: 0 clamp(14px, 8cqw - 23px, 26px);
+  }
+
+  .groupName,
   .tab,
-  .pause {
-    min-height: 44px;
+  .texts {
+    font-size: clamp(1rem, 0.5rem + 1.35cqw, 1.1875rem);
+  }
+
+  .texts {
+    margin-top: 6px;
+  }
+}
+
+/* A mouse does with a smaller target than a finger. */
+@media (min-width: 1000px) and (pointer: fine) {
+  .tab {
+    min-height: 36px;
+  }
+
+  .tab::before,
+  .timer {
+    bottom: 3px;
   }
 }
 

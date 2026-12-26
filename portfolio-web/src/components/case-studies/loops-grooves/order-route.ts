@@ -34,17 +34,17 @@ const PRICE = "24,99 €";
 export function buildRoute(noticeLost: boolean): RouteStep[] {
   return [
     {
-      text: "El navegador dice qué quiere. El precio, ni lo menciona.",
+      text: "El navegador solo envía qué producto es.",
       legs: [{ from: "browser", to: "nextjs", label: "Quiero este pack" }],
       ticket: { price: null, status: "Sin crear" },
     },
     {
-      text: "Next.js lo lleva a WordPress, con las claves a salvo.",
+      text: "Next.js lo pasa a WordPress. Las claves no salen del servidor.",
       legs: [{ from: "nextjs", to: "wordpress", label: "Pedido" }],
       ticket: { price: null, status: "Sin crear" },
     },
     {
-      text: "WordPress crea el pedido y le pone su precio.",
+      text: "WordPress crea el pedido y calcula el precio.",
       legs: [{ from: "wordpress", to: "wordpress", label: PRICE }],
       ticket: { price: PRICE, status: "Pendiente" },
     },
@@ -64,7 +64,7 @@ export function buildRoute(noticeLost: boolean): RouteStep[] {
           ticket: { price: PRICE, status: "Pagado" },
         }
       : {
-          text: "Stripe avisa con un mensaje firmado: está pagado.",
+          text: "Stripe avisa con un webhook firmado: está pagado.",
           legs: [{ from: "stripe", to: "wordpress", label: "Cobrado" }],
           ticket: { price: PRICE, status: "Pagado" },
         },

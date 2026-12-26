@@ -161,6 +161,32 @@
   outline: none;
 }
 
+.visit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 18px;
+  margin-bottom: 24px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: var(--text-action);
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.visit:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 .body {
   min-width: 0;
   min-height: 0;
@@ -307,6 +333,7 @@
  * a full-width scroller, which is also the size reference for its sections.
  */
 .panel[data-presentation] .wash {
+  background: #e9f1fa;
   mask-image: none;
 }
 
@@ -344,6 +371,21 @@
   color: #014ba0;
   font-size: 2.125rem;
   white-space: nowrap;
+}
+
+.panel[data-presentation] .visit {
+  align-self: center;
+  margin: 0;
+  color: #014ba0;
+  outline-color: #014ba0;
+}
+
+@media (hover: hover) {
+  .panel[data-presentation] .visit:hover {
+    border-color: #014ba0;
+    background: #014ba0;
+    color: #fff;
+  }
 }
 
 /* The scrollbar is there from the start: the parts of a presentation arrive
@@ -388,10 +430,55 @@
   .panel[data-presentation] .header h2 {
     font-size: clamp(1.125rem, 6.4vw, 1.875rem);
   }
+
+  .panel[data-presentation] .visit {
+    margin-left: 12px;
+  }
+}
+
+/* Only its arrow: the words stay for whoever cannot see it. */
+@media (max-width: 519px) {
+  .panel[data-presentation] .visit {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    margin-left: clamp(0px, (100vw - 360px) * 0.4, 12px);
+  }
+
+  .panel[data-presentation] .visit span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 359px) {
+  .panel[data-presentation] .back,
+  .panel[data-presentation] .visit {
+    width: 40px;
+  }
+
+  .panel[data-presentation] .logoSlot {
+    width: 28px;
+    height: 28px;
+  }
+
+  .panel[data-presentation] .header h2 {
+    font-size: 1.125rem;
+  }
+}
+
+@media (max-width: 319px) {
+  .panel[data-presentation] .visit {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .back svg {
+  .back svg,
+  .visit {
     transition: none;
   }
 }

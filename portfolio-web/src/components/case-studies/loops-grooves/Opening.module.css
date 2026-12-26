@@ -1,11 +1,16 @@
 .opening {
-  --title: min(clamp(4.75rem, 25vw, 9rem), var(--title-cap));
-  --wave-height: 150px;
-  --phone: clamp(96px, 28cqw, 190px);
+  --title: min(clamp(4.5rem, 23vw, 10rem), var(--title-cap));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 28px;
-  padding: 20px var(--case-inset) 28px;
+  gap: 32px;
+  padding: 24px 0 64px;
+  background: var(--lng-soft);
+}
+
+.side {
+  display: grid;
+  gap: 20px;
+  padding: 0 var(--case-inset);
 }
 
 .title {
@@ -29,7 +34,7 @@
 }
 
 .roles {
-  margin-top: 12px;
+  margin-top: 10px;
   color: var(--lng-muted);
   font-size: var(--text-body);
   line-height: 1.5;
@@ -91,95 +96,76 @@
   }
 }
 
-/* As tall as the phone, which must not rise over the buttons above. */
-.stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: end;
-  min-height: calc(var(--phone) * 2.24 + 10px);
-  padding: 0 0 28px calc(var(--phone) * 0.62);
-}
-
-.screen {
-  overflow: hidden;
-  border: 1px solid var(--lng-line);
-  border-radius: 14px;
-  box-shadow: 0 32px 64px -32px rgb(6 34 74 / 38%);
-}
-
-.phone {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: var(--phone);
-  transform: rotate(4deg);
-}
-
-.caption {
-  margin: 6px 0 0;
-  color: var(--lng-muted);
-  font-size: var(--label);
-  line-height: 1.45;
-}
-
 /*
- * Wide screens show everything in one view: the first line of the title runs
- * across the top and the screens climb up beside the second one.
+ * Wide screens show everything in one view. The title sets the width of its
+ * side, and the screens take what is left. How tall the window is decides how
+ * wide the picture gets, but its tabs always have the room they need.
  */
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .opening {
-    --title: min(11.2cqw, 18cqh);
-    --wave-height: clamp(76px, 14.5cqh, 180px);
-    /* What is left beside the second line of the title, above the wave. */
-    --free: calc(var(--case-stage) - var(--title) - var(--wave-height) - 96px);
-    --phone: min(13.4cqw, var(--free) / 2.24);
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 0.84fr) minmax(0, 1fr);
-    gap: 0 clamp(32px, 3.6cqw, 72px);
+    --space: clamp(12px, 11cqh - 48px, 64px);
+    --free: calc(var(--case-stage) - 2 * var(--space));
+    /* What goes under the title: two lines, one more and the buttons. */
+    --title: min(10.4cqw, 19.5cqh, (var(--free) - 158px) / 2.76);
+    --gap: clamp(32px, 4cqw, 80px);
+    --side: calc(var(--title) * 3.8);
+    /* What goes under the picture: tabs, text and note. */
+    --words: 174px;
+    --picture: calc((var(--free) - var(--words)) * 1.575);
+    --screens: max(
+      464px,
+      min(
+        100cqw - 2 * var(--case-inset) - var(--gap) - var(--side),
+        var(--picture)
+      )
+    );
+    grid-template-columns: minmax(0, 1fr) var(--screens);
+    align-items: center;
+    gap: 0 var(--gap);
     min-height: var(--case-stage);
-    padding: clamp(12px, 2.6cqh, 32px) var(--case-inset)
-      clamp(12px, 1.8cqh, 20px);
+    padding: var(--space) var(--case-inset);
   }
 
-  .title,
-  .base {
-    grid-column: 1 / -1;
+  .side {
+    gap: clamp(12px, 2.8cqh, 32px);
+    padding: 0;
   }
 
+  /* As wide as the title, whose size it follows. */
   .copy {
-    align-self: center;
-    padding: clamp(10px, 2cqh, 24px) 0;
+    max-width: max(var(--side), 31rem);
   }
 
   .lead {
-    font-size: clamp(1.125rem, 0.7rem + 0.75cqw, 1.5rem);
+    font-size: clamp(1.0625rem, var(--title) * 0.145, 1.625rem);
     line-height: 1.4;
   }
 
   .actions {
-    margin-top: clamp(14px, 2.8cqh, 32px);
-  }
-
-  .stage {
-    align-self: end;
-    justify-self: end;
-    width: min(100%, var(--free) * 1.5 + var(--phone) * 0.96);
-    min-height: 0;
-    margin-top: calc(var(--title) * -0.86);
-    padding: 0 0 clamp(12px, 3cqh, 32px) calc(var(--phone) * 0.96);
+    gap: 12px clamp(14px, 1.7cqw, 24px);
+    margin-top: clamp(12px, 2.8cqh, 32px);
   }
 }
 
-@media (min-width: 900px) and (max-height: 780px) {
+@media (min-width: 1000px) and (pointer: coarse) {
   .opening {
-    --title: min(11.2cqw, 16cqh);
-    --wave-height: 76px;
+    --words: 190px;
+  }
+}
+
+/* Both buttons in one row, next to the narrowest screens. */
+@media (min-width: 1000px) and (max-width: 1159px) {
+  .play {
+    padding: 0 20px 0 16px;
+    font-size: 1rem;
   }
 
-  .lead {
-    font-size: 1.0625rem;
+  .jump {
+    font-size: 1rem;
   }
+}
 
+@media (min-width: 1000px) and (max-height: 780px) {
   .roles {
     margin-top: 6px;
     font-size: 1rem;
@@ -187,5 +173,11 @@
 
   .play {
     min-height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play {
+    transition: none;
   }
 }

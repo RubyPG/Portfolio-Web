@@ -53,7 +53,7 @@ interface SystemSignal extends Signal {
 export interface Story {
   id: string;
   name: string;
-  steps: { text: string; signals: SystemSignal[] }[];
+  steps: { text: string; signals: (SystemSignal | SystemSignal[])[] }[];
   /** It goes all the way round: the whole loop sounds at the end. */
   closes?: true;
   /** A piece that does not answer, until the step that brings it back. */
@@ -63,6 +63,10 @@ export interface Story {
 /** A signal that goes from node to node, saying the same all the way. */
 const send = (label: string, ...route: NodeId[]): SystemSignal[] =>
   route.slice(1).map((to, index) => ({ from: route[index], to, label }));
+
+/** Several routes at once: their first signals leave together, and so on. */
+const together = (...routes: SystemSignal[][]) =>
+  routes[0].map((_, leg) => routes.map((route) => route[leg]));
 
 export const stories: Story[] = [
   {
@@ -82,8 +86,11 @@ export const stories: Story[] = [
         ],
       },
       {
-        text: "Lo descarga al momento, y también le llega por correo.",
-        signals: send("Descarga", "store", "mail", "client"),
+        text: "Lo descarga en la web y, a la vez, le llega por correo.",
+        signals: together(
+          send("Descarga", "store", "web", "client"),
+          send("Descarga", "store", "mail", "client"),
+        ),
       },
     ],
     closes: true,

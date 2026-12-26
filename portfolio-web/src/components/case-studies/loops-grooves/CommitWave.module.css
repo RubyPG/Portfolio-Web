@@ -1,5 +1,0 @@
-.wave {
-  display: block;
-  width: 100%;
-  height: var(--wave-height, 180px);
-}

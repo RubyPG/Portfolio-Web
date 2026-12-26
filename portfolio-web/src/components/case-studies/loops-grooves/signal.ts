@@ -8,6 +8,12 @@ export interface Point {
   y: number;
 }
 
+/** What a string holds on to: its centre and its size. */
+export interface Box extends Point {
+  width: number;
+  height: number;
+}
+
 /** A place on a string for every value from 0 to 1. */
 export type Curve = (t: number) => Point;
 
@@ -49,6 +55,36 @@ export function cable(a: Point, b: Point, axis: "x" | "y"): Curve {
       t ** 3 * b[key];
     return { x: mix("x"), y: mix("y") };
   };
+}
+
+/** How far a string goes in under the box that holds it. */
+const UNDER = 18;
+
+/** From a box to one at its side. Its strings hold on to it one by one. */
+export function across(a: Box, b: Box): Curve {
+  const way = Math.sign(b.x - a.x);
+  return cable(
+    { x: a.x + way * (a.width / 2 - UNDER), y: a.y + (b.y - a.y) * 0.2 },
+    { x: b.x - way * (b.width / 2 - UNDER), y: b.y },
+    "x",
+  );
+}
+
+/** The height in which the strings that go down together open up. */
+const FORK = 56;
+
+/** From a box to one below or above it: straight on until it is close. */
+export function along(a: Box, b: Box): Curve {
+  const way = Math.sign(b.y - a.y);
+  const start = { x: a.x, y: a.y + way * (a.height / 2 - UNDER) };
+  const end = { x: b.x, y: b.y - way * (b.height / 2 - UNDER) };
+  const trunk = Math.max(0, way * (end.y - start.y) - FORK - 2 * UNDER);
+  const fork = { x: a.x, y: start.y + way * trunk };
+  const share = trunk / (trunk + Math.hypot(end.x - fork.x, end.y - fork.y));
+  const together = straight(start, fork);
+  const apart = cable(fork, end, "y");
+  return (t) =>
+    t < share ? together(t / share) : apart((t - share) / (1 - share));
 }
 
 /** A curve measured once: its points, the side each one swings to, its length. */
@@ -196,6 +232,9 @@ export interface Signal {
   lost?: boolean;
 }
 
+/** A signal, or several that leave at the same time. */
+export type Move = Signal | readonly Signal[];
+
 export interface Beat extends Signal {
   /** Which of the steps it belongs to. */
   step: number;
@@ -214,16 +253,17 @@ const LEAD = 700;
 const CROSSING = 720;
 const READING = 1500;
 
-/** Puts the signals one after another, with time to read after each step. */
+/** Puts the moves one after another, with time to read after each step. */
 export function compose(
-  steps: readonly (readonly Signal[])[],
+  steps: readonly (readonly Move[])[],
   { reading = READING, chord = false } = {},
 ): Score {
   const beats: Beat[] = [];
   let clock = LEAD;
-  steps.forEach((signals, step) => {
-    for (const signal of signals) {
-      beats.push({ ...signal, step, start: clock, end: clock + CROSSING });
+  steps.forEach((moves, step) => {
+    for (const move of moves) {
+      for (const signal of [move].flat())
+        beats.push({ ...signal, step, start: clock, end: clock + CROSSING });
       clock += CROSSING;
     }
     clock += reading;

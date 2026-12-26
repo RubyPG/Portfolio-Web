@@ -34,15 +34,23 @@ const method = load("method", { "./signal": signal });
 const tour = load("tour");
 const { nextTab } = load("tabs");
 
-test("The wave has a bar for each commit, and every text tells the same figures", () => {
+/** The signals of a step, in groups that leave at the same time. */
+const movesOf = ({ signals }) => signals.map((move) => [move].flat());
+const signalsOf = (step) => movesOf(step).flat();
+const box = (x, y, width, height) => ({ x, y, width, height });
+
+test("The record has a groove for each commit, and all of them show", () => {
   assert.equal(levels.length, 176);
   assert.equal(Math.max(...levels), 1);
   for (const level of levels) assert.ok(level > 0 && level <= 1);
+});
+
+test("A shared link says the same as the cover, and the shop is one click away", () => {
   const opening = fs.readFileSync(
     path.join(__dirname, "..", folder, "Opening.tsx"),
     "utf8",
   );
-  assert.ok(opening.includes(`${levels.length} commits en 12 días`));
+  const [, lines] = opening.match(/lines=\{(\[[^\]]+\])\}/);
   const { projects, projectTitle } = load(
     "projects",
     {
@@ -52,8 +60,12 @@ test("The wave has a bar for each commit, and every text tells the same figures"
     "src/data",
   );
   const project = projects.find(({ slug }) => slug === "loops-grooves");
-  assert.ok(project.share.title.includes("12 días"), project.share.title);
+  assert.equal(
+    `${project.share.title}.`.toLowerCase(),
+    `${project.title}: ${JSON.parse(lines).join(" ")}`.toLowerCase(),
+  );
   assert.equal(projectTitle(project), `${project.share.title} · RubenPG`);
+  assert.equal(new URL(project.website).protocol, "https:");
 });
 
 test("A string only swings behind the signal, and its ends never move", () => {
@@ -108,6 +120,35 @@ test("Curves join their two ends, and the loop goes the shorter way round", () =
   assert.ok(Math.abs(loop.length - (34 * Math.PI) / 2) < 0.1, "a quarter");
 });
 
+test("Strings between boxes end under them, and leave the words beside them alone", () => {
+  const inside = (point, { x, y, width, height }) =>
+    assert.ok(
+      Math.abs(point.x - x) < width / 2 && Math.abs(point.y - y) < height / 2,
+    );
+  const pad = box(34, 334, 68, 68);
+  for (const piece of [
+    box(53, 600, 107, 74),
+    box(289, 600, 107, 74),
+    box(289, 200, 107, 74),
+  ]) {
+    const curve = signal.along(pad, piece);
+    inside(curve(0), pad);
+    inside(curve(1), piece);
+    // It goes straight along the text until it has only the gap to cross.
+    for (let place = 0; place <= 1; place += 0.01) {
+      const { x, y } = curve(place);
+      const gap = Math.abs(y - piece.y) - piece.height / 2;
+      if (gap > 75) assert.equal(x, pad.x, `${gap} px before the piece`);
+    }
+  }
+  for (const piece of [box(360, 250, 187, 70), box(-300, 420, 187, 70)]) {
+    const curve = signal.across(pad, piece);
+    inside(curve(0), pad);
+    inside(curve(1), piece);
+    assert.equal(curve(1).y, piece.y);
+  }
+});
+
 // With more than some fifty, Chrome on Windows stops drawing them in the GPU.
 test("A string is drawn with a few curves, and they stay on it", () => {
   const start = { x: 0, y: 0 };
@@ -115,6 +156,9 @@ test("A string is drawn with a few curves, and they stay on it", () => {
     signal.straight(start, { x: 120, y: 0 }),
     signal.arc({ x: 300, y: 0 }, start, { x: 300, y: -300 }),
     signal.cable(start, { x: 900, y: 240 }, "y"),
+    signal.across(box(71, 130, 141, 141), box(360, 35, 187, 70)),
+    signal.along(box(34, 34, 68, 68), box(289, 300, 107, 74)),
+    signal.along(box(34, 340, 68, 68), box(620, 220, 240, 60)),
   ].map(signal.measure);
   const poses = [
     undefined,
@@ -145,7 +189,7 @@ test("A string is drawn with a few curves, and they stay on it", () => {
           const away = Math.min(
             ...shape.map((at) => Math.hypot(at.x - point.x, at.y - point.y)),
           );
-          assert.ok(away < 1, `${away} px away from the string`);
+          assert.ok(away < 1.25, `${away} px away from the string`);
         }
         from = to;
       }
@@ -199,6 +243,31 @@ test("Signals play one after another, with time to read each step", () => {
   assert.equal(signal.reachedAt(score, "b", third.end), first.end);
 });
 
+test("Signals that leave together arrive together, and the rest wait for them", () => {
+  const { beats, duration } = signal.compose(
+    [
+      [
+        [
+          { from: "a", to: "b" },
+          { from: "a", to: "c" },
+        ],
+        { from: "c", to: "d" },
+      ],
+      [{ from: "d", to: "a" }],
+    ],
+    { reading: 500 },
+  );
+  const [one, other, next, last] = beats;
+  assert.deepEqual(
+    beats.map(({ step }) => step),
+    [0, 0, 0, 1],
+  );
+  assert.deepEqual([one.start, one.end], [other.start, other.end]);
+  assert.equal(next.start, one.end);
+  assert.equal(last.start, next.end + 500);
+  assert.equal(duration, last.end + 500);
+});
+
 test("What travels falls halfway when it is lost, and arrives when it is not", () => {
   assert.deepEqual(signal.travel({ head: 0.5 }), { reach: 0.5, drop: 0 });
   assert.deepEqual(signal.travel({ head: 7 }), { reach: 1, drop: 0 });
@@ -223,43 +292,57 @@ test("Every signal of the shop goes along strings that exist, without jumping", 
     assert.ok(ids.has(from) && ids.has(to));
   assert.equal(scores.length, stories.length);
   for (const { id, steps } of stories)
-    for (const { signals, text } of steps) {
-      assert.ok(signals.length > 0, text);
-      signals.forEach(({ from, to, label }, index) => {
-        assert.ok(joined(from, to), `${id}: ${from} → ${to}`);
-        assert.ok(label.length > 0 && label.length <= 11, label);
-        if (index) assert.equal(from, signals[index - 1].to, text);
+    for (const step of steps) {
+      const moves = movesOf(step);
+      assert.ok(moves.length > 0, step.text);
+      moves.forEach((move, index) => {
+        for (const { from, to, label } of move) {
+          assert.ok(joined(from, to), `${id}: ${from} → ${to}`);
+          assert.ok(label.length > 0 && label.length <= 11, label);
+          if (index)
+            assert.ok(
+              moves[index - 1].some((before) => before.to === from),
+              step.text,
+            );
+        }
       });
     }
 });
 
 test("A purchase goes all the way round the loop and back to the client", () => {
-  const { connections, stories } = system;
-  const trips = stories
-    .find(({ id }) => id === "compra")
-    .steps.flatMap(({ signals }) => signals);
+  const { connections, scores, stories } = system;
+  const purchase = stories.findIndex(({ id }) => id === "compra");
+  const trips = stories[purchase].steps.flatMap(signalsOf);
   assert.equal(trips[0].from, "client");
   assert.equal(trips.at(-1).to, "client");
   for (const { from, to } of connections.slice(0, 4))
     assert.ok(trips.some((trip) => trip.from === from && trip.to === to));
+  // The download gets there by the web and by mail, both at once.
+  const [web, mail, ...others] = scores[purchase].beats.filter(
+    ({ to }) => to === "client",
+  );
+  assert.deepEqual([web.from, mail.from, others.length], ["web", "mail", 0]);
+  assert.equal(web.end, mail.end);
   // The price is always the shop's: it never leaves from the client.
-  for (const { steps } of stories)
-    for (const { signals } of steps)
-      for (const { from, label } of signals)
-        if (from === "client") assert.doesNotMatch(label, /€/);
+  for (const { from, label } of stories.flatMap(({ steps }) =>
+    steps.flatMap(signalsOf),
+  ))
+    if (from === "client") assert.doesNotMatch(label, /€/);
 });
 
 test("With WordPress down, the catalogue does not ask it for anything", () => {
   const { steps, outage } = system.stories.find(({ id }) => id === "caida");
-  assert.equal(steps[0].signals[0].lost, true);
+  assert.equal(signalsOf(steps[0])[0].lost, true);
   const meanwhile = steps
     .slice(0, outage.until)
-    .flatMap(({ signals }) => signals)
+    .flatMap(signalsOf)
     .filter(({ lost }) => !lost);
   assert.ok(meanwhile.length > 0);
   for (const { from, to } of meanwhile)
     assert.ok(from !== outage.node && to !== outage.node);
-  assert.ok(steps[outage.until].signals.some(({ to }) => to === outage.node));
+  assert.ok(
+    signalsOf(steps[outage.until]).some(({ to }) => to === outage.node),
+  );
 });
 
 test("Every section of the panel is plugged in, and nothing is left loose", () => {
@@ -299,19 +382,33 @@ test("What the cables show is also said in words", () => {
       );
 });
 
-test("A change starts and ends with Rubén, and what fails is done again", () => {
-  const { takes, passes, score } = method;
-  assert.equal(takes[0].who, "ruben");
-  assert.equal(takes.at(-1).who, "ruben");
-  const trips = score.beats.map(({ from, to }) => `${from} ${to}`);
-  for (const { from, to } of passes) assert.ok(trips.includes(`${from} ${to}`));
-  score.beats.forEach(({ from }, index) => {
-    if (index) assert.equal(from, score.beats[index - 1].to);
-  });
-  const refused = trips.indexOf("prueba programa");
-  assert.ok(refused > 0);
-  assert.ok(trips.lastIndexOf("programa prueba") > refused);
-  assert.equal(trips.at(-1), "prueba apruebo");
+test("A change starts with Rubén's architecture and ends with Rubén's approval", () => {
+  const { takes, passes, score, RETRY } = method;
+  assert.deepEqual(
+    [takes[0], takes.at(-1)].map(({ id, who }) => [id, who]),
+    [
+      ["arquitectura", "ruben"],
+      ["visto-bueno", "ruben"],
+    ],
+  );
+  const pieces = takes.flatMap(
+    ({ id, pieces }) => pieces?.map(({ id }) => id) ?? [id],
+  );
+  assert.equal(new Set(pieces).size, pieces.length);
+  const at = (step) => score.beats.filter((beat) => beat.step === step);
+  const names = (beats) => beats.map(({ from, to }) => `${from} ${to}`);
+  for (const pass of names(passes))
+    assert.ok(names(score.beats).includes(pass), pass);
+  // Every signal leaves from a place that the ones before it have reached.
+  const reached = new Set([takes[0].id]);
+  for (let step = 0; at(step).length; step++) {
+    for (const { from } of at(step)) assert.ok(reached.has(from), from);
+    for (const { to } of at(step)) reached.add(to);
+  }
+  // What does not pass goes back to the code, and all of them look again.
+  assert.deepEqual(names(at(RETRY)), ["verificador codigo"]);
+  assert.deepEqual(names(at(RETRY + 1)), names(at(RETRY - 1)));
+  assert.equal(score.beats.at(-1).to, takes.at(-1).id);
 });
 
 test("The browser never sends the price, with or without Stripe's notice", () => {

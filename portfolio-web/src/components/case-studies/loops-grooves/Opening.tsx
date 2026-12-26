@@ -1,11 +1,8 @@
 "use client";
 
-import { assetPath } from "@/lib/asset-path";
 import { useEntrance } from "./case-motion";
-import { CommitWave } from "./CommitWave";
 import { Headline } from "./Headline";
-import { Phone } from "./Phone";
-import { SliceImage } from "./SliceImage";
+import { Screens } from "./Screens";
 import styles from "./Opening.module.css";
 
 interface OpeningProps {
@@ -27,93 +24,49 @@ export function Opening({ onTour, onSystem }: OpeningProps) {
       420,
     ),
   );
-  const phone = useEntrance<HTMLDivElement>(
-    (kit, host) =>
-      kit.createTimeline({ autoplay: false }).add(
-        host,
-        {
-          translateY: ["46%", "0%"],
-          rotate: [9, 4],
-          opacity: { from: 0, to: 1, duration: 260, ease: "linear" },
-          duration: 1100,
-          ease: "outExpo",
-        },
-        620,
-      ),
-    // On a phone its top is already in sight: it invites to go on.
-    0,
-  );
 
   return (
     <section
       className={styles.opening}
       aria-labelledby="lng-opening"
       data-case-section="portada"
-      data-tour="5200"
+      data-tour="8400"
     >
-      <Headline
-        id="lng-opening"
-        className={styles.title}
-        lines={["Una tienda", "rehecha en", "12 días."]}
-        wideLines={["Una tienda rehecha", "en 12 días."]}
-      />
-      <div ref={copy} className={styles.copy}>
-        <p className={styles.lead}>
-          Vende música para descargar. Se escucha antes de pagar, cobra dentro
-          de la web, habla cuatro idiomas y se gestiona desde su propio panel.
-        </p>
-        <p className={styles.roles}>
-          La he dirigido yo de principio a fin, con Claude Code.
-        </p>
-        <div className={styles.actions}>
-          {onTour && (
-            <button type="button" className={styles.play} onClick={onTour}>
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                aria-hidden="true"
-              >
-                <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-              </svg>
-              Reproducir la presentación
-            </button>
-          )}
-          <button type="button" className={styles.jump} onClick={onSystem}>
-            Ver cómo funciona
-          </button>
-        </div>
-      </div>
-      <div className={styles.stage}>
-        <div className={styles.screen}>
-          <SliceImage
-            src={assetPath("/media/projects/loops-grooves/01-portada.webp")}
-            alt="Portada de Loops n’ Grooves: «Escúchalo. Hazlo tuyo.», con un pack destacado que se puede escuchar y comprar"
-            width={1600}
-            height={1000}
-            delay={260}
-            loading="eager"
-          />
-        </div>
-        <Phone ref={phone} className={styles.phone}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={assetPath(
-              "/media/projects/loops-grooves/caso/ficha-movil.webp",
+      <div className={styles.side}>
+        <Headline
+          id="lng-opening"
+          className={styles.title}
+          lines={["Se escucha,", "se compra y", "se descarga."]}
+        />
+        <div ref={copy} className={styles.copy}>
+          <p className={styles.lead}>
+            Una tienda de música hecha a medida, en cuatro idiomas: la web, los
+            pagos y el panel para llevarla.
+          </p>
+          <p className={styles.roles}>
+            La he dirigido yo de principio a fin, con Claude Code.
+          </p>
+          <div className={styles.actions}>
+            {onTour && (
+              <button type="button" className={styles.play} onClick={onTour}>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                >
+                  <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+                </svg>
+                Reproducir la presentación
+              </button>
             )}
-            alt="Ficha de un loop en el móvil, en modo oscuro y sonando"
-            width={640}
-            height={1385}
-            draggable={false}
-          />
-        </Phone>
+            <button type="button" className={styles.jump} onClick={onSystem}>
+              Ver cómo funciona
+            </button>
+          </div>
+        </div>
       </div>
-      <div className={styles.base}>
-        <CommitWave delay={120} />
-        <p className={styles.caption}>
-          176 commits en 12 días. Cada barra es uno.
-        </p>
-      </div>
+      <Screens />
     </section>
   );
 }

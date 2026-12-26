@@ -8,6 +8,7 @@
   --string-lit: var(--lng-sky);
   --string-head: #fff;
   --pad: 68px;
+  --glow: 4px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
@@ -62,54 +63,112 @@
   text-wrap: pretty;
 }
 
-.takes {
+.graph {
   position: relative;
 }
 
-.takes ol {
+.takes,
+.pieces {
   display: grid;
-  gap: 28px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.takes li {
-  position: relative;
+/* On small screens the strings run down beside the words. */
+.takes {
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.take {
   display: grid;
   grid-template-columns: var(--pad) minmax(0, 1fr);
-  align-items: center;
-  gap: 18px;
+  gap: 0 18px;
 }
 
-/* Claude's part has its own side. */
-.takes li[data-who="claude"] {
-  margin-left: 36px;
+.words {
+  grid-column: 2;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
-.pad {
+.words strong {
+  display: block;
+  font-family: "League Gothic", Impact, sans-serif;
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.take[data-who="claude"] strong {
+  color: var(--lng-sky);
+}
+
+/* The room above and below is the one in which the strings open up. */
+.pieces {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 56px 0 32px;
+}
+
+.pad,
+.piece {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--pad);
-  height: var(--pad);
-  border-radius: 24%;
   background: #e4eae8;
   color: #7a1229;
   font-family: "League Gothic", Impact, sans-serif;
-  font-size: calc(var(--pad) * 0.56);
   line-height: 1;
   text-transform: uppercase;
   transition: scale 300ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
 
+.pad {
+  --glow: 10px;
+  display: grid;
+  place-items: center;
+  width: var(--pad);
+  height: var(--pad);
+  border-radius: 24%;
+  font-size: calc(var(--pad) * 0.56);
+}
+
+.piece {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  height: 74px;
+  border-radius: 16px;
+  font-size: min(1.375rem, 5.6cqw);
+}
+
+.piece svg {
+  width: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.take[data-who="claude"] :is(.pad, .piece) {
+  background: var(--lng);
+  color: #fff;
+}
+
 /* Its glow is always painted: it only fades in and grows. */
-.pad::after {
+.pad::after,
+.piece::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: 0 0 0 11px rgb(156 200 255 / 34%);
+  box-shadow: 0 0 0 var(--glow) rgb(156 200 255 / 34%);
   content: "";
   opacity: 0;
   scale: 0.9;
@@ -119,11 +178,6 @@
   will-change: opacity, transform;
 }
 
-li[data-who="claude"] .pad {
-  background: var(--lng);
-  color: #fff;
-}
-
 .logo {
   width: 52%;
   aspect-ratio: 1;
@@ -131,7 +185,8 @@ li[data-who="claude"] .pad {
   mask: var(--icon) center / contain no-repeat;
 }
 
-.pad[data-lit] {
+.pad[data-lit],
+.piece[data-lit] {
   box-shadow: 0 0 0 2px var(--lng-sky);
 }
 
@@ -139,12 +194,17 @@ li[data-who="claude"] .pad {
   scale: 1.09;
 }
 
-.pad[data-live]::after {
+.piece[data-live] {
+  scale: 1.05;
+}
+
+.pad[data-live]::after,
+.piece[data-live]::after {
   opacity: 1;
   scale: 1;
 }
 
-.pad[data-again] {
+.piece[data-again] {
   animation: refuse 420ms ease-out;
 }
 
@@ -158,26 +218,6 @@ li[data-who="claude"] .pad {
   80% {
     translate: 7px;
   }
-}
-
-.take {
-  margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.take strong {
-  display: block;
-  font-family: "League Gothic", Impact, sans-serif;
-  font-size: 1.875rem;
-  font-weight: 400;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
-
-li[data-who="claude"] .take strong {
-  color: var(--lng-sky);
 }
 
 .attempt {
@@ -200,15 +240,18 @@ li[data-who="claude"] .take strong {
   }
 }
 
-@media (min-width: 900px) {
-  .section {
-    --pad: clamp(52px, 19cqh - 62px, 116px);
-    align-content: center;
-    gap: clamp(10px, 5cqh - 14px, 40px);
-    min-height: var(--case-stage);
-    padding-block: clamp(16px, 3cqh, 40px);
+@media (min-width: 600px) {
+  .piece {
+    grid-auto-flow: column;
+    place-content: center;
+    align-items: center;
+    gap: 0.4em;
+    height: 60px;
+    font-size: 1.75rem;
   }
+}
 
+@media (min-width: 900px) {
   .title {
     display: flex;
     gap: 0.22em;
@@ -224,63 +267,78 @@ li[data-who="claude"] .take strong {
   .intro p {
     font-size: clamp(1.0625rem, min(0.7rem + 0.7cqw, 3.2cqh), 1.625rem);
   }
+}
 
-  /*
-   * Two lanes with their words outside: the band between them is only for
-   * the strings.
-   */
-  .takes ol {
-    grid-template: auto auto / repeat(5, minmax(0, 1fr));
-    gap: clamp(14px, 8cqh - 28px, 60px) clamp(16px, 2cqw, 36px);
+/* Five columns: the words stay under their pads, on one line for them all. */
+@media (min-width: 1000px) {
+  .section {
+    --pad: clamp(84px, 17cqh, 168px);
+    --piece: clamp(46px, 8.4cqh, 88px);
+    --apart: clamp(10px, 2.6cqh, 28px);
+    --glow: 7px;
+    align-content: center;
+    gap: clamp(10px, 5cqh - 14px, 40px);
+    min-height: var(--case-stage);
+    padding-block: clamp(16px, 3cqh, 40px);
+  }
+
+  .takes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(16px, 2cqw, 36px);
     margin: 0;
-  }
-
-  .takes li {
-    grid-row: 1;
-    grid-template: 1fr auto / minmax(0, 1fr);
-    align-items: end;
-    justify-items: start;
-    gap: clamp(8px, 1.6cqh, 16px);
-  }
-
-  .takes li .pad {
-    order: 1;
-  }
-
-  .takes li[data-who="claude"] {
-    grid-row: 2;
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    margin: 0;
-  }
-
-  .takes li[data-who="claude"] .pad {
-    order: 0;
-  }
-
-  .takes li:nth-child(3) {
-    grid-column: 3;
-  }
-
-  .takes li:nth-child(4) {
-    grid-column: 4;
-  }
-
-  .takes li:nth-child(5) {
-    grid-column: 5;
   }
 
   .take {
+    grid-template: calc(3 * var(--piece) + 2 * var(--apart)) auto / minmax(
+        0,
+        1fr
+      );
+    align-items: center;
+    gap: clamp(8px, 2cqh, 24px);
+  }
+
+  .words {
+    grid-area: 2 / 1;
+    align-self: start;
     font-size: clamp(1rem, 0.68rem + 0.48cqw, 1.375rem);
   }
 
-  .take strong {
+  .words strong {
     font-size: clamp(1.625rem, min(2.5cqw, 5cqh), 2.75rem);
+  }
+
+  .pieces {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--apart);
+    width: calc(100% - clamp(28px, 3.4cqw, 64px));
+    margin: 0;
+  }
+
+  .piece {
+    justify-content: start;
+    height: var(--piece);
+    padding-left: 0.55em;
+    border-radius: calc(var(--piece) * 0.28);
+    font-size: min(1.86cqw, 4.4cqh);
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .piece {
+    justify-content: center;
+    padding: 0;
+    font-size: 2.35cqw;
+  }
+
+  .piece svg {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pad {
+  .pad,
+  .piece {
     transition: none;
   }
 

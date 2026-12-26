@@ -521,6 +521,33 @@ export function ProjectDetail({
               {project.title}
             </h2>
           </header>
+          {project.website && (
+            <a
+              className={styles.visit}
+              href={project.website}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Visitar web</span>
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 17 17 7M8.5 7H17v8.5" />
+              </svg>
+              <span className="sr-only">
+                {" "}
+                de {project.title} (se abre en otra pestaña)
+              </span>
+            </a>
+          )}
         </div>
         <div ref={body} className={styles.body} data-detail-scroll tabIndex={0}>
           {presentation ? (

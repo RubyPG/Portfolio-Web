@@ -107,8 +107,8 @@ export function OrderPath() {
       <Headline
         id="lng-order"
         className={styles.title}
-        lines={["El precio", "nunca lo dice", "el navegador."]}
-        wideLines={["El precio nunca lo dice el navegador."]}
+        lines={["Cada pago se", "verifica en", "el servidor."]}
+        wideLines={["Cada pago se verifica en el servidor."]}
       />
       <div className={styles.ticket} aria-hidden="true">
         <p className={styles.product}>
@@ -118,7 +118,7 @@ export function OrderPath() {
         <dl>
           <div data-known={Boolean(price)}>
             <dt>Precio</dt>
-            <dd>{price ?? "Sin precio"}</dd>
+            <dd>{price ?? "Sin calcular"}</dd>
           </div>
           <div data-known={status === "Entregado"}>
             <dt>Estado</dt>

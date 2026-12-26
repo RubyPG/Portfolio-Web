@@ -34,13 +34,14 @@ Después, abrir un chat dentro del proyecto para crear o editar la web. Las norm
 
 Para Claude, dar acceso a esta misma raíz y comenzar por [CLAUDE.md](CLAUDE.md). Si el cliente no carga los archivos automáticamente, pedirle que lea `AGENTS.md` y `README.md`. No asumir que Claude Desktop/Cowork y Claude Code procesan los archivos del mismo modo.
 
-## Estado actual · 25 de diciembre de 2026
+## Estado actual · 26 de diciembre de 2026
 
+- **Presentación de Loops n’ Grooves, revisada:** una sola portada con las pantallas de la tienda, botón «Visitar web» junto al logo, la descarga que llega a la vez por la web y por correo, y «Con Claude» con la arquitectura, las normas, las skills y los subagentes. En portátiles pequeños, la portada y «Un pedido» caben ahora en una vista.
 - **Portada sin parón en la primera visita:** en Chrome con Windows se congelaba entre 1,5 y 5 s al irse la pantalla de carga; ahora el mayor salto es de unos 50 ms y la entrada del Hero se ve. Las ondas, el retrato y el terreno compilan sus shaders sin detener la página, con el mismo aspecto y los mismos tiempos. La primera ida a Proyectos ya no da un salto de unos 150 ms. Causa, medidas y límites en [Rendimiento y navegación](portfolio-vault/rendimiento-y-navegacion.md#parón-de-la-portada-en-la-primera-visita--25-de-diciembre-de-2026).
 - **Enlace directo para el CV:** <https://rubypg.github.io/Portfolio-Web/loops-grooves/> abre la presentación de Loops n’ Grooves con un clic. Al compartirlo enseña título e imagen, y la portada del portfolio también. Cada proyecto tiene su dirección y el botón atrás cierra la ficha. [Cómo usarlo](portfolio-vault/presentacion-loops-grooves.md#enlace-directo) y [ADR 0003](portfolio-vault/decisiones/0003-cada-proyecto-tiene-su-direccion.md).
-- **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y explica el proyecto en siete partes, con recorrido automático y cuatro grafos animados: la tienda por dentro, un pedido, el panel y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
+- **Loops n’ Grooves tiene su presentación:** su ficha deja la plantilla y explica el proyecto en seis partes, con recorrido automático y cuatro grafos animados: la tienda por dentro, un pedido, el panel y cómo trabaja Rubén con Claude. Qué contiene, de dónde sale cada dato y qué se ha comprobado: [Presentación de Loops n’ Grooves](portfolio-vault/presentacion-loops-grooves.md). Decisión técnica: [ADR 0002](portfolio-vault/decisiones/0002-presentacion-propia-dentro-de-la-ficha.md).
 - **Logo y resumen al día:** el mapa y la ficha usan el logo actual de la tienda, y el resumen habla de Next.js, WooCommerce y Stripe en lugar de Astro.
-- **Validación:** 136 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web`, con 3 páginas y 57 recursos verificados. La presentación está publicada desde el 25 de diciembre. Falta verla, y probar su enlace, en un móvil real, en Safari y en Firefox.
+- **Validación:** 139 pruebas, TypeScript y ESLint correctos; exportación estática con `/Portfolio-Web`, con 3 páginas y 57 recursos verificados. La presentación está publicada desde el 25 de diciembre. Falta verla, y probar su enlace, en un móvil real, en Safari y en Firefox.
 
 ## Estado anterior · 24 de diciembre de 2026
 
@@ -118,6 +119,8 @@ Auditoría inicial: `npm audit --omit=dev` informa de cero vulnerabilidades. La 
 ## Siguiente paso
 
 Probar la portada, la presentación de Loops n’ Grooves y su enlace directo en un móvil real, en Safari y en Firefox.
+
+Cuando abra la tienda, quitar la frase del mantenimiento de los créditos de su presentación: [Botón «Visitar web»](portfolio-vault/presentacion-loops-grooves.md#botón-visitar-web).
 
 Confirmar en el equipo de Rubén que Mi stack → Sobre mí va fluido, en la primera visita y en las siguientes.
 
