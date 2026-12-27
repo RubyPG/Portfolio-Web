@@ -2,10 +2,11 @@
 
 > Generado en cada push a `main` por GitHub Actions (pieza común de RubyPG/Dev, `tools/ai/conocimiento`). No editar a mano: el relevo con contexto y las decisiones se escriben en la documentación del proyecto.
 
-Generado a partir del commit 0a2fb6a · 2026-12-26 · feat(proyectos): Loops n’ Grooves, con una sola portada y «Visitar web»
+Generado a partir del commit 6307f20 · 2026-12-27 · feat(proyectos): Loops n’ Grooves, los grafos se repiten solos
 
 ## Últimos cambios en main
 
+- `6307f20` 2026-12-27 · feat(proyectos): Loops n’ Grooves, los grafos se repiten solos
 - `0a2fb6a` 2026-12-26 · feat(proyectos): Loops n’ Grooves, con una sola portada y «Visitar web»
 - `aa769d3` 2026-12-25 · fix(portada): el terreno ya no detiene la primera visita
 - `32fee3d` 2026-12-25 · fix(portada): sin parón en la primera visita al compilar los shaders
@@ -20,16 +21,15 @@ Generado a partir del commit 0a2fb6a · 2026-12-26 · feat(proyectos): Loops n�
 - `abdd934` 2026-12-14 · chore(web): ritmo de ficha como con GSAP y retira recursos sin uso
 - `3ddc04c` 2026-12-14 · refactor(animacion): anime.js como única librería y carga diferida
 - `0759ef8` 2026-12-11 · fix(conocimiento): no contar .github como codigo del proyecto
-- `8a7b865` 2026-12-11 · ci(conocimiento): grafo y estado automaticos en cada push a main
 
 ## `portfolio-web/`
 
-- 107 archivos de código, 18 de pruebas.
+- 106 archivos de código, 18 de pruebas.
 - Versiones: next 16.4.6, react ^19.3.1, typescript ^6.0.3.
 
 | Carpeta de `portfolio-web/src` | Archivos |
 |---|---|
-| `components/` | 61 |
+| `components/` | 60 |
 | `lib/` | 14 |
 | `app/` | 4 |
 | `config/` | 2 |
@@ -37,7 +37,7 @@ Generado a partir del commit 0a2fb6a · 2026-12-26 · feat(proyectos): Loops n�
 
 ### Mapa del código
 
-- 1179 nodos, 2359 relaciones y 63 comunidades (commit `0a2fb6a`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
+- 1173 nodos, 2336 relaciones y 62 comunidades (commit `6307f20`). Informe: [GRAPH_REPORT.md](../portfolio-web/graphify-out/GRAPH_REPORT.md).
 - Nodos más conectados:
   1. `react` - 33 edges
   2. `createPatternWaves()` - 31 edges
