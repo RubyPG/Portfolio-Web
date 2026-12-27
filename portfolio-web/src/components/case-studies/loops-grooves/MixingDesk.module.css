@@ -19,8 +19,6 @@
   position: sticky;
   z-index: 1;
   top: 0;
-  display: grid;
-  gap: 4px;
   padding: 12px 0;
   background: #fff;
   color: var(--lng);
@@ -191,9 +189,6 @@
 
   .caption {
     position: static;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 40px;
     padding: 0;
   }
 

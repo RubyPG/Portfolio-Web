@@ -34,10 +34,6 @@
   order: 2;
 }
 
-.play {
-  order: 3;
-}
-
 .title {
   font-size: min(clamp(4.5rem, 24vw, 9rem), var(--title-cap));
 }
@@ -210,6 +206,10 @@
 
 .node[data-lit] {
   box-shadow: 0 0 0 2px var(--lng-sky);
+}
+
+[data-ending] .node {
+  transition: box-shadow 360ms ease-out;
 }
 
 .node[data-live] {

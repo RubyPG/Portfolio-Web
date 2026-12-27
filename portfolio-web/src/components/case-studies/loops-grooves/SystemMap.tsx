@@ -5,7 +5,6 @@ import { assetPath } from "@/lib/asset-path";
 import { useEntrance } from "./case-motion";
 import { Edge } from "./Edge";
 import { Capitals, Headline } from "./Headline";
-import { PlayButton } from "./PlayButton";
 import { arc, straight } from "./signal";
 import { Strings, type StringLink } from "./Strings";
 import { connections, nodes, scores, stories } from "./system";
@@ -32,18 +31,8 @@ const links: StringLink[] = connections.map((link, index) => ({
 
 /** The whole shop on a turntable: what happens in it goes round as a signal. */
 export function SystemMap() {
-  const {
-    map,
-    strings,
-    bar,
-    index,
-    started,
-    state,
-    animated,
-    choose,
-    settle,
-    toggle,
-  } = useScores(scores);
+  const { map, strings, bar, index, started, animated, choose, settle } =
+    useScores(scores);
   const { list, tab, panel } = useTabs(index, stories.length, choose);
   const pads = useEntrance<HTMLUListElement>((kit, host) =>
     kit.createTimeline({ autoplay: false }).add(host.children, {
@@ -110,11 +99,6 @@ export function SystemMap() {
               </ol>
             ))}
           </div>
-          {animated && (
-            <div className={styles.play}>
-              <PlayButton state={state} onToggle={toggle} />
-            </div>
-          )}
         </div>
         <div
           ref={map}

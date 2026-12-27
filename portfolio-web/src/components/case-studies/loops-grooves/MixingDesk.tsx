@@ -4,7 +4,6 @@ import type { CSSProperties } from "react";
 import { useEntrance } from "./case-motion";
 import { Headline } from "./Headline";
 import { cables, channels, inWords, outputs, scores } from "./panel";
-import { PlayButton } from "./PlayButton";
 import { cable } from "./signal";
 import { Strings, type StringLink } from "./Strings";
 import { useScores } from "./use-scores";
@@ -24,8 +23,7 @@ const rest = [0.3, 0.12, 0.42, 0.22, 0.05, 0.36, 0.18, 0.46, 0.1, 0.28, 0.16];
 
 /** The shop's panel as a mixing desk: every section goes somewhere. */
 export function MixingDesk() {
-  const { map, strings, bar, index, state, animated, choose, settle, toggle } =
-    useScores(scores);
+  const { map, strings, bar, index, choose, settle } = useScores(scores);
   const { list, tab, panel } = useTabs(index, channels.length, choose, true);
   const desk = useEntrance<HTMLDivElement>((kit, host) =>
     kit.createTimeline({ autoplay: false }).add(host.children, {
@@ -58,7 +56,6 @@ export function MixingDesk() {
             </p>
           ))}
         </div>
-        {animated && <PlayButton state={state} onToggle={toggle} />}
       </div>
       <div ref={map} className={styles.board}>
         <Strings ref={strings} links={links} />

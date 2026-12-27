@@ -135,14 +135,9 @@
   visibility: hidden;
 }
 
-.play {
-  grid-row: 4;
-  color: var(--lng);
-}
-
 .note {
-  grid-row: 5;
-  margin: 0;
+  grid-row: 4;
+  margin: 10px 0 0;
   color: var(--lng-muted);
   font-size: var(--label);
 }
@@ -201,16 +196,7 @@
     left: 0;
   }
 
-  /* At the end of the last line, without making it any taller. */
-  .play {
-    grid-area: 5 / 1;
-    justify-self: end;
-    margin-block: -11px;
-  }
-
   .note {
-    align-self: center;
-    grid-area: 5 / 1;
     margin-top: 4px;
   }
 }

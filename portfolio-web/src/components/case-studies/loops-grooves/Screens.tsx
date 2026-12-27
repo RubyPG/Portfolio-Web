@@ -10,7 +10,6 @@ import {
   useReducedMotion,
 } from "./case-motion";
 import { Phone } from "./Phone";
-import { PlayButton } from "./PlayButton";
 import { SliceImage } from "./SliceImage";
 import { useTabs } from "./use-tabs";
 import styles from "./Screens.module.css";
@@ -104,10 +103,10 @@ export function Screens() {
   const host = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  // The screens go by on their own until the visitor decides otherwise.
-  const [chosen, setChosen] = useState<boolean>();
+  // The screens go by on their own until the visitor chooses one.
+  const [chosen, setChosen] = useState(false);
   const still = useReducedMotion();
-  const playing = chosen ?? !still;
+  const playing = !chosen && !still;
   const inView = useInView(host, "-25% 0px -25% 0px");
   // A phone only gets the pictures of a phone.
   const wide = useMedia("(min-width: 700px)");
@@ -143,7 +142,7 @@ export function Screens() {
       });
   };
   const choose = (next: number) => {
-    setChosen(false);
+    setChosen(true);
     show(next);
   };
   const { list, tab, panel } = useTabs(index, screens.length, choose);
@@ -155,7 +154,7 @@ export function Screens() {
         ref={strip}
         className={styles.tabs}
         aria-label="Pantallas del proyecto"
-        onFocus={() => setChosen(false)}
+        onFocus={() => setChosen(true)}
       >
         {groups.map((group) => (
           <div key={group.name} className={styles.group} role="presentation">
@@ -213,12 +212,6 @@ export function Screens() {
               {text}
             </p>
           ))}
-        </div>
-        <div className={styles.play}>
-          <PlayButton
-            state={playing ? "playing" : "paused"}
-            onToggle={() => setChosen(!playing)}
-          />
         </div>
         <p className={styles.note}>Capturas reales con datos de ejemplo.</p>
       </div>

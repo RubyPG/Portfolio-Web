@@ -5,7 +5,6 @@ import { assetPath } from "@/lib/asset-path";
 import { useEntrance } from "./case-motion";
 import { Edge } from "./Edge";
 import { passes, RETRY, score, takes } from "./method";
-import { PlayButton } from "./PlayButton";
 import { across, along } from "./signal";
 import { Strings, type StringLink } from "./Strings";
 import { useScores } from "./use-scores";
@@ -45,7 +44,7 @@ const claude = {
 } as CSSProperties;
 
 export function WithClaude() {
-  const { map, strings, started, state, animated, toggle } = useScores(scores);
+  const { map, strings, started, animated } = useScores(scores);
   const title = useEntrance<HTMLHeadingElement>((kit, host) => {
     const [plays, produces] = host.querySelectorAll<HTMLElement>("[data-line]");
     return (
@@ -91,14 +90,11 @@ export function WithClaude() {
             <span>Yo produzco.</span>
           </span>
         </h3>
-        <div className={styles.intro}>
-          <p>
-            Quien produce un disco no toca cada instrumento: decide cómo suena y
-            repite la toma hasta que está bien. Así trabajo con Claude Code, con
-            mi propio plugin de skills, subagentes y hooks.
-          </p>
-          {animated && <PlayButton state={state} onToggle={toggle} />}
-        </div>
+        <p className={styles.intro}>
+          Quien produce un disco no toca cada instrumento: decide cómo suena y
+          repite la toma hasta que está bien. Así trabajo con Claude Code, con
+          mi propio plugin de skills, subagentes y hooks.
+        </p>
         <div ref={map} className={styles.graph}>
           <Strings ref={strings} links={links} />
           <ol className={styles.takes}>

@@ -51,11 +51,6 @@
 }
 
 .intro {
-  display: grid;
-  gap: 12px;
-}
-
-.intro p {
   max-width: 78ch;
   margin: 0;
   font-size: 1.1875rem;
@@ -190,6 +185,10 @@
   box-shadow: 0 0 0 2px var(--lng-sky);
 }
 
+[data-ending] :is(.pad, .piece) {
+  transition: box-shadow 360ms ease-out;
+}
+
 .pad[data-live] {
   scale: 1.09;
 }
@@ -259,12 +258,6 @@
   }
 
   .intro {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 40px;
-  }
-
-  .intro p {
     font-size: clamp(1.0625rem, min(0.7rem + 0.7cqw, 3.2cqh), 1.625rem);
   }
 }

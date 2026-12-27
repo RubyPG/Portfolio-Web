@@ -10,25 +10,28 @@ import { useInView, useReducedMotion } from "./case-motion";
 import { poseAt, reachedAt, settle, type Score } from "./signal";
 import type { StringsHandle } from "./Strings";
 
-export type PlayState = "playing" | "paused" | "ended";
-
 /** How long a node glows after a signal reaches it. */
 const GLOW = 460;
+/** How long a score stays complete before it starts again. */
+const REST = 2400;
+/** The end of that rest, in which everything goes out. */
+const FADE = 400;
 
 interface Options {
-  /** It stays at the end instead of going on to the next score. */
-  once?: boolean;
+  /** It plays the same score again instead of going on to the next one. */
+  repeat?: boolean;
   /** Draws whatever else the graph moves. */
   onPaint?: (score: Score, elapsed: number) => void;
 }
 
 /**
- * Plays the scores of a graph one after another while it is on screen, until
- * the visitor chooses one. Without motion, each one is shown complete.
+ * Plays the scores of a graph one after another while it is on screen. Once
+ * the visitor chooses one, that one repeats. Without motion, each one is shown
+ * complete.
  */
 export function useScores(
   scores: readonly Score[],
-  { once = scores.length === 1, onPaint }: Options = {},
+  { repeat = scores.length === 1, onPaint }: Options = {},
 ) {
   const map = useRef<HTMLDivElement>(null);
   const strings = useRef<StringsHandle>(null);
@@ -39,7 +42,10 @@ export function useScores(
   const animated = !useReducedMotion() && moves;
   // On small screens the route of an order stays pinned to the top edge.
   const inView = useInView(map, "0px 0px -25% 0px");
-  /** What is played, and a number that changes to play it again. */
+  /**
+   * What is played, and a number that changes to play it again. Only the still
+   * version ends before the score does.
+   */
   const [cue, setCue] = useState({
     index: 0,
     from: 0,
@@ -50,11 +56,10 @@ export function useScores(
   const reached = useRef({ cue, elapsed: cue.from });
   const [started, setStarted] = useState(0);
   const [finished, setFinished] = useState(0);
-  const [auto, setAuto] = useState(!once);
-  const [state, setState] = useState<PlayState>("playing");
+  const [auto, setAuto] = useState(!repeat);
   const { index } = cue;
   const score = scores[index];
-  const running = animated && inView && state === "playing";
+  const running = animated && inView;
 
   const countStarted = (time: number) =>
     score.beats.filter(({ start }) => start <= time).length;
@@ -66,12 +71,11 @@ export function useScores(
     setCue({ index: next, from, to, take: cue.take + 1 });
     setStarted(beats.filter(({ start }) => start <= from).length);
     setFinished(beats.filter(({ end }) => end <= from).length);
-    setState("playing");
   };
-  const finish = useEffectEvent(() => {
+  const goOn = useEffectEvent(() => {
     if (auto) start((index + 1) % scores.length);
-    else setState("ended");
   });
+  const again = useEffectEvent(() => start(index));
   const paintRest = useEffectEvent((elapsed: number) =>
     onPaint?.(score, elapsed),
   );
@@ -86,30 +90,33 @@ export function useScores(
     const nodes = [...host.querySelectorAll<HTMLElement>("[data-node]")];
     const before = reached.current.cue === cue && reached.current.elapsed;
     const clock = { elapsed: animated ? before || cue.from : cue.to };
-    const paint = (still = !animated) => {
+    const end = score.duration + REST;
+    const paint = () => {
       const { elapsed } = clock;
+      const ending = animated && elapsed >= end - FADE;
+      host.toggleAttribute("data-ending", ending);
       if (animated) reached.current = { cue, elapsed };
       strings.current?.paint((link) => {
         const pose = poseAt(score, link, elapsed);
-        return still ? settle(pose) : pose;
+        return animated ? pose : settle(pose);
       });
       for (const node of nodes) {
         const lit = reachedAt(score, node.dataset.node!, elapsed);
-        node.toggleAttribute("data-lit", lit !== undefined);
+        node.toggleAttribute("data-lit", lit !== undefined && !ending);
         node.toggleAttribute(
           "data-live",
           animated && lit !== undefined && elapsed - lit < GLOW,
         );
       }
       if (bar.current)
-        bar.current.style.transform = `scaleX(${elapsed / score.duration})`;
+        bar.current.style.transform = `scaleX(${Math.min(1, elapsed / score.duration)})`;
       paintRest(elapsed);
     };
     paint();
     if (!animated) return;
     trip.current = loadedMotion()!.animate(clock, {
-      elapsed: cue.to,
-      duration: cue.to - clock.elapsed,
+      elapsed: end,
+      duration: end - clock.elapsed,
       ease: "linear",
       // On faster screens, more strings per second look the same.
       frameRate: 120,
@@ -117,12 +124,9 @@ export function useScores(
       onUpdate: () => {
         paint();
         count(clock.elapsed);
+        if (clock.elapsed >= score.duration) goOn();
       },
-      // It never stops with a string halfway through its swing.
-      onComplete: () => {
-        paint(true);
-        finish();
-      },
+      onComplete: () => again(),
     });
     return () => {
       trip.current?.cancel();
@@ -143,18 +147,13 @@ export function useScores(
     /** How many signals have left, and how many have arrived. */
     started: animated ? started : countStarted(cue.to),
     finished: animated ? finished : countFinished(cue.to),
-    state,
     animated,
-    /** The visitor picks a score, or a part of it: it plays once and stays. */
+    /** The visitor picks a score, or a part of it: that score repeats. */
     choose: (next: number, from?: number, to?: number) => {
       setAuto(false);
       start(next, from, to);
     },
     /** The one playing is the last one that plays by itself. */
     settle: () => setAuto(false),
-    toggle: () => {
-      if (state === "ended") start(index);
-      else setState(state === "playing" ? "paused" : "playing");
-    },
   };
 }

@@ -93,13 +93,13 @@ export function Strings({
       const lit = lits[index];
       lit.setAttribute("d", stretch(from, to));
       lit.style.opacity = String(1 - drop);
-      // What is lit hides the string, unless it falls off.
+      // What is lit hides the string, unless it falls off or goes out.
       const rest = rests[index];
       rest.setAttribute(
         "d",
-        pose?.lost || !pose
+        settled || pose?.lost
           ? stretch(0, 1)
-          : pose.reverse
+          : pose?.reverse
             ? stretch(0, from)
             : stretch(to, 1),
       );

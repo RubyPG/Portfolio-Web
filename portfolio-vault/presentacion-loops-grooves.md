@@ -35,6 +35,18 @@ Está en la barra de arriba de la ficha, junto al logo, y abre la tienda en otra
 
 La tienda está en mantenimiento hasta que tenga catálogo, así que hoy el botón enseña ese aviso. **Cuando abra**, hay que quitar la frase del mantenimiento de los créditos (`Credits.tsx`).
 
+## Cómo se mueven los grafos
+
+Decisión de Rubén (27 de diciembre): sin botones de pausar ni repetir. El único control de reproducción es el de la barra de abajo, que mueve la presentación.
+
+- Cada grafo empieza al verse y se para al salir de la pantalla. Al acabar se queda completo unos 2 s, se apaga en 0,4 s y vuelve a empezar.
+- «Cómo funciona» y «El panel» pasan solos de una pestaña a otra. Si se elige una, se repite esa.
+- En «Un pedido», pulsar un paso lleva a ese paso, y desde ahí el pedido sigue hasta el final.
+- Las capturas de la portada pasan solas hasta que se elige una.
+- Con movimiento reducido no se mueve nada: cada grafo enseña su estado final.
+
+El motor es `use-scores.ts`; el descanso y el apagado son `REST` y `FADE`.
+
 ## Enlace directo
 
 <https://rubypg.github.io/Portfolio-Web/loops-grooves/>
@@ -84,7 +96,8 @@ Regla: no se enseña nada que no se pueda demostrar. Si cambia un dato en el ori
 - **Tamaños:** de 320 a 2560 px de ancho, un móvil tumbado de 844 × 390 y 32 ventanas de ordenador, también las de un portátil con la pantalla al 150 %. Sin desbordamiento horizontal ni letra por debajo de 14 px. En pantallas táctiles, los botones miden 44 px de alto como mínimo.
 - **En una sola vista:** a partir de 1100 px de ancho, la portada cabe entera desde 520 px de alto y «Un pedido», desde 600.
 - **Accesibilidad:** contraste AA en los 359 textos medidos entre ordenador y móvil, y recorrido completo con el tabulador, con el foco siempre a la vista. Cada grafo tiene su explicación escrita al lado, y un lector de pantalla oye también quién hace cada paso y qué mueve cada sección. Con movimiento reducido no hay animaciones ni recorrido automático: cada grafo enseña su estado final.
-- **Grafos:** pestañas con flechas, Inicio y Fin; pausa y continuación; cada paso del pedido y cada sección del panel se pueden elegir. Ningún bloque cambia de altura al usarlo.
+- **Grafos:** pestañas con flechas, Inicio y Fin; cada paso del pedido y cada sección del panel se pueden elegir. Ningún bloque cambia de altura al usarlo.
+- **Repetición de los grafos (27 de diciembre):** los cuatro vuelven a empezar solos, también lo elegido, sin un solo fotograma tarde. En el recorrido automático ninguno se reinicia mientras está a la vista: el de Claude se apaga cuando ya se está yendo.
 - **Recorrido automático:** pasa por las seis partes en unos 86 s y se detiene solo al final.
 - **Enlace directo:** llegada, cierre, atrás, adelante, recarga, Escape y varios clics seguidos en «Volver a proyectos», en ordenador, en móvil y con movimiento reducido. El 25 se probó además que, si la presentación o anime.js tardan 8 s o no llegan, siempre hay contenido y se puede volver; ese código no ha cambiado.
 - **Espera con el enlace directo:** entre 1,1 y 1,3 s en ordenador, sin límite de red, de los que 1 s es la pantalla de carga. En un móvil simulado, con 4G lento y un procesador 4 veces más lento, 3,8 s.

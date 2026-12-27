@@ -4,7 +4,6 @@ import { useRef, type CSSProperties } from "react";
 import { assetPath } from "@/lib/asset-path";
 import { Headline } from "./Headline";
 import { buildRoute, stations } from "./order-route";
-import { PlayButton } from "./PlayButton";
 import {
   compose,
   over,
@@ -82,11 +81,8 @@ export function OrderPath() {
     index: variant,
     started,
     finished,
-    state,
-    animated,
     choose,
-    toggle,
-  } = useScores(scores, { once: true, onPaint: paintToken });
+  } = useScores(scores, { repeat: true, onPaint: paintToken });
 
   const { beats } = scores[variant];
   const route = routes[variant];
@@ -182,7 +178,7 @@ export function OrderPath() {
           aria-checked={variant === 1}
           onClick={() => {
             const { from, to } = spanOf(scores[1 - variant], NOTICE);
-            choose(1 - variant, from, animated ? undefined : to);
+            choose(1 - variant, from, to);
           }}
         >
           <span className={styles.track} aria-hidden="true" />
@@ -192,7 +188,6 @@ export function OrderPath() {
           Un cobro no puede depender de un solo mensaje. Piérdelo y mira cómo el
           pedido sigue adelante.
         </p>
-        {animated && <PlayButton state={state} onToggle={toggle} />}
       </div>
     </section>
   );

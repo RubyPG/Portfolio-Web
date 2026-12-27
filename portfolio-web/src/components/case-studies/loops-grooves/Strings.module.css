@@ -39,6 +39,12 @@
   stroke-width: 3.5;
 }
 
+/* Before a graph starts again, what is lit goes out. */
+[data-ending] > .strings .lits {
+  opacity: 0;
+  transition: opacity 360ms ease-out;
+}
+
 .heads g {
   visibility: hidden;
 }
